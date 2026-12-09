@@ -1,10 +1,12 @@
 'use client'
 
+import { LockKeyhole } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 
 import { api, ApiError, safeNext } from '@/components/auth/api'
 import { SecondFactor } from '@/components/auth/SecondFactor'
-import { Alert, Button, Card, Field, PasswordInput } from '@/components/auth/ui'
+import { AuthShell, Button, PasswordField, Skeleton, TextLink } from '@/components/auth/ui'
 
 type Methods = { totp: boolean; passkeys: unknown[]; recoveryCodesLeft: number }
 type Me = { signedIn: boolean; stage?: string; reauthPasswordDone?: boolean; mfa?: Methods }
@@ -14,7 +16,7 @@ export default function ReauthPage() {
   const [me, setMe] = useState<Me | null>(null)
   const [step, setStep] = useState<'password' | 'factor'>('password')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
   const [next, setNext] = useState('/auth/account')
 
@@ -30,41 +32,47 @@ export default function ReauthPage() {
 
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault()
-    setError('')
     setPending(true)
     try {
       await api('reauth-password', { password })
       setStep('factor')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong.')
+      const msg = err instanceof ApiError ? err.message : 'Something went wrong.'
+      setError('Incorrect password.')
+      setPassword('')
+      toast.error('Password does not match', { description: msg })
     } finally {
       setPending(false)
     }
   }
 
-  if (!me) return <Card title="Loading…">{null}</Card>
-  if (!me.signedIn || me.stage !== 'full' || !me.mfa) {
+  if (me && (!me.signedIn || me.stage !== 'full' || !me.mfa)) {
     return (
-      <Card title="Please sign in">
-        <Alert><a className="underline" href="/auth/login">Sign in</a> first.</Alert>
-      </Card>
+      <AuthShell icon={LockKeyhole} title="Please sign in" subtitle="Your session has ended." footer={<TextLink href="/auth/login">Go to sign in</TextLink>}>
+        {null}
+      </AuthShell>
     )
   }
   return (
-    <Card title="Confirm it’s you" subtitle="Needed for security changes. Valid for 10 minutes.">
-      {step === 'password' ? (
+    <AuthShell icon={LockKeyhole} title="Confirm it’s you" subtitle="Needed for security changes. Valid for 10 minutes." footer={<TextLink href={next}>Cancel</TextLink>}>
+      {!me?.mfa ? (
+        <Skeleton />
+      ) : step === 'password' ? (
         <form onSubmit={submitPassword}>
-          <Alert>{error}</Alert>
-          <Field label="Password" htmlFor="password">
-            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
-          </Field>
-          <Button type="submit" pending={pending} className="w-full">
+          <PasswordField value={password} onChange={(v) => { setPassword(v); setError(undefined) }} autoComplete="current-password" error={error} />
+          <Button type="submit" pending={pending} className="mt-2 w-full">
             Continue
           </Button>
         </form>
       ) : (
-        <SecondFactor methods={me.mfa} onDone={() => window.location.assign(next)} />
+        <SecondFactor
+          methods={me.mfa}
+          onDone={() => {
+            toast.success('Identity confirmed')
+            window.location.assign(next)
+          }}
+        />
       )}
-    </Card>
+    </AuthShell>
   )
 }

@@ -46,17 +46,17 @@ export const ROLES = ['owner', 'admin', 'editor', 'author', 'seo_helper'] as con
 export type Role = (typeof ROLES)[number]
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Owner',
+  owner: 'Super Admin',
   admin: 'Admin',
   editor: 'Editor',
   author: 'Author',
   seo_helper: 'SEO Helper',
 }
 
-/** Which roles each role may invite or assign. Owners are protected; admins manage content staff only. */
+/** Which roles each role may invite or assign. Only the Super Admin (owner) gives access to anyone. */
 export const ASSIGNABLE_ROLES: Record<Role, readonly Role[]> = {
   owner: ['owner', 'admin', 'editor', 'author', 'seo_helper'],
-  admin: ['editor', 'author', 'seo_helper'],
+  admin: [],
   editor: [],
   author: [],
   seo_helper: [],

@@ -1,10 +1,12 @@
 'use client'
 
 import { startAuthentication } from '@simplewebauthn/browser'
+import { Fingerprint, LifeBuoy, Smartphone } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import { api, ApiError } from './api'
-import { Alert, Button, CodeInput, Field, inputClass } from './ui'
+import { Button, Divider, OtpInput, TextField, toastError } from './ui'
 
 type Methods = { totp: boolean; passkeys: unknown[]; recoveryCodesLeft: number }
 
@@ -12,31 +14,36 @@ type Methods = { totp: boolean; passkeys: unknown[]; recoveryCodesLeft: number }
 export function SecondFactor({ methods, onDone }: { methods: Methods; onDone: (result: { next: string | null }) => void }) {
   const [mode, setMode] = useState<'totp' | 'recovery'>(methods.totp ? 'totp' : 'recovery')
   const [code, setCode] = useState('')
-  const [error, setError] = useState('')
+  const [codeError, setCodeError] = useState(false)
   const [pending, setPending] = useState(false)
 
   function fail(err: unknown) {
+    setPending(false)
+    setCodeError(true)
+    setCode('')
     if (err instanceof ApiError && err.code === 'not_signed_in') {
+      toast.error(err.message)
       window.location.assign('/auth/login')
       return
     }
-    setError(err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Something went wrong.')
-    setPending(false)
+    toastError(err)
   }
 
-  async function submitCode(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
+  async function submitCode(value = code) {
+    if (mode === 'totp' && !/^\d{6}$/.test(value)) {
+      setCodeError(true)
+      toast.error('Enter the 6-digit code from your authenticator app.')
+      return
+    }
     setPending(true)
     try {
-      onDone(await api(mode === 'totp' ? 'mfa-totp' : 'mfa-recovery', { code }))
+      onDone(await api(mode === 'totp' ? 'mfa-totp' : 'mfa-recovery', { code: value }))
     } catch (err) {
       fail(err)
     }
   }
 
   async function usePasskey() {
-    setError('')
     setPending(true)
     try {
       const optionsJSON = await api('mfa-passkey-options')
@@ -49,31 +56,43 @@ export function SecondFactor({ methods, onDone }: { methods: Methods; onDone: (r
 
   return (
     <div>
-      <Alert>{error}</Alert>
       {methods.passkeys.length > 0 ? (
-        <Button type="button" onClick={usePasskey} pending={pending} className="mb-4 w-full">
-          Use your passkey
-        </Button>
+        <>
+          <Button type="button" onClick={usePasskey} pending={pending} icon={false} className="w-full">
+            <Fingerprint className="size-5" /> Use your passkey
+          </Button>
+          <Divider>or</Divider>
+        </>
       ) : null}
-      <form onSubmit={submitCode}>
+      <form
+        key={mode}
+        className="animate-fade-up"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submitCode()
+        }}
+      >
         {mode === 'totp' ? (
-          <CodeInput id="code" value={code} onChange={setCode} label="Code from your authenticator app" />
+          <>
+            <p className="mb-3 flex items-center gap-2 text-sm font-medium text-stone-700">
+              <Smartphone className="size-4 text-rose-500" /> Code from your authenticator app
+            </p>
+            <OtpInput value={code} onChange={(v) => { setCode(v); setCodeError(false) }} onComplete={(c) => void submitCode(c)} error={codeError} autoFocus={methods.passkeys.length === 0} label="Authenticator code" />
+          </>
         ) : (
-          <Field label="Recovery code" htmlFor="recovery" hint="Format xxxxx-xxxxx. Each code works once.">
-            <input id="recovery" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className={`${inputClass} font-mono`} required />
-          </Field>
+          <TextField label="Recovery code (xxxxx-xxxxx)" icon={LifeBuoy} value={code} onChange={(v) => { setCode(v); setCodeError(false) }} autoComplete="one-time-code" className="font-mono" spellCheck={false} error={codeError ? 'That recovery code didn’t work.' : undefined} />
         )}
         <Button type="submit" pending={pending} variant={methods.passkeys.length ? 'secondary' : 'primary'} className="w-full">
           Verify
         </Button>
       </form>
-      <div className="mt-4 text-sm">
+      <div className="mt-5 text-center text-sm">
         {mode === 'totp' ? (
-          <button type="button" className="text-stone-600 hover:underline" onClick={() => { setMode('recovery'); setCode('') }}>
-            Use a recovery code instead
+          <button type="button" className="font-medium text-stone-500 transition hover:text-stone-900" onClick={() => { setMode('recovery'); setCode(''); setCodeError(false) }}>
+            Lost your phone? Use a recovery code
           </button>
         ) : methods.totp ? (
-          <button type="button" className="text-stone-600 hover:underline" onClick={() => { setMode('totp'); setCode('') }}>
+          <button type="button" className="font-medium text-stone-500 transition hover:text-stone-900" onClick={() => { setMode('totp'); setCode(''); setCodeError(false) }}>
             Use your authenticator app instead
           </button>
         ) : null}

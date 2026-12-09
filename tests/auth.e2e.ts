@@ -187,7 +187,7 @@ const skipCooldown = (email: string) =>
 function runCli(script: string, ...args: string[]) {
   const r = spawnSync('pnpm', ['-s', script, ...args], { cwd: ROOT, shell: true, encoding: 'utf8', env: process.env })
   const out = `${r.stdout}\n${r.stderr}`
-  return { code: r.status ?? 1, out, link: out.match(/\/setup#t=([A-Za-z0-9_-]+)/)?.[1] }
+  return { code: r.status ?? 1, out, link: out.match(/\/auth\/register#t=([A-Za-z0-9_-]+)/)?.[1] }
 }
 
 const lexical = (text: string) => ({
@@ -308,6 +308,14 @@ try {
     check('Anonymous /admin redirects to sign-in', r8.status >= 300 && r8.status < 400 && (r8.location ?? '').includes('/auth/login'), [r8.status, r8.location])
     const r9 = await anon.rest('GET', '/api/users')
     check('Anonymous cannot list users', r9.status === 403 || r9.status === 401, r9.status)
+    for (const path of ['/auth', '/auth/login']) {
+      const e = await anon.rest('GET', path)
+      check(`Fresh install: ${path} opens the Register screen`, e.status === 307 && (e.location ?? '').endsWith('/auth/register'), [e.status, e.location])
+    }
+    const reg = await anon.rest('GET', '/auth/register')
+    check('Fresh install: /auth/register renders', reg.status === 200, reg.status)
+    const old = await anon.rest('GET', '/setup')
+    check('Old /setup links forward to /auth/register', old.status === 307 && (old.location ?? '').endsWith('/auth/register'), [old.status, old.location])
   }
 
   /* ---------------------------------------------------------------- 2 */
@@ -534,6 +542,12 @@ try {
     check('TOTP secret stored encrypted', ts.length === 1 && !ts[0].secret_enc.includes(secret), ts.length)
     const cli = runCli('auth:owner-setup')
     check('Duplicate owner setup: CLI refuses once an owner exists', cli.code !== 0 && /already exists/i.test(cli.out), cli.out.slice(-200))
+    for (const path of ['/auth', '/auth/register']) {
+      const e = await anon.rest('GET', path)
+      check(`After setup: ${path} goes to Login (registration closed)`, e.status === 307 && (e.location ?? '').endsWith('/auth/login'), [e.status, e.location])
+    }
+    const lp = await anon.rest('GET', '/auth/login')
+    check('After setup: /auth/login renders with a Forgot password link', lp.status === 200 && String(lp.data).includes('/auth/forgot'), lp.status)
     const chk = await anon.call('setup-check', { token: link3 })
     check('Old setup link reports owner_exists', chk.data.ok === false, chk.data)
     const sc = O.setCookies.find((c) => c.startsWith('ich_session='))!
@@ -549,7 +563,8 @@ try {
     const L = new Client('login')
     const bad = await L.call('login', { email: ownerEmail, password: 'wrong-password-123456' })
     const unknown = await L.call('login', { email: 'nobody@example.test', password: 'wrong-password-123456' })
-    check('Wrong password and unknown email give the same generic error', bad.status === 401 && unknown.status === 401 && bad.data.error === unknown.data.error, [bad.data, unknown.data])
+    check('Wrong password: "Incorrect password" (401 wrong_password)', bad.status === 401 && bad.data.code === 'wrong_password', bad.data)
+    check('Unknown email: "You are not registered" (404 not_registered)', unknown.status === 404 && unknown.data.code === 'not_registered' && /not registered/i.test(unknown.data.error), unknown.data)
     const ok = await L.call('login', { email: ownerEmail, password: ownerPassword })
     check('Correct password leads to the MFA step, not the dashboard', ok.status === 200 && ok.data.next === '/auth/mfa', ok.data)
     check('MFA-stage session has no CMS access', (await L.meUser()) === null)
@@ -593,19 +608,21 @@ try {
   phase('8. Invitations and roles')
   await resetIpLimits()
   const admin = await onboard(owner.client, 'admin', 'admin@example.test')
-  check('Owner invites an Admin; Admin finishes email + MFA', (await admin.client.meUser())?.role === 'admin')
-  const editor = await onboard(admin.client, 'editor', 'editor@example.test')
-  check('Admin invites an Editor', (await editor.client.meUser())?.role === 'editor')
-  const author = await onboard(admin.client, 'author', 'author@example.test')
-  check('Admin invites an Author', (await author.client.meUser())?.role === 'author')
+  check('Super Admin invites an Admin; Admin finishes email + MFA', (await admin.client.meUser())?.role === 'admin')
+  const editor = await onboard(owner.client, 'editor', 'editor@example.test')
+  check('Super Admin invites an Editor', (await editor.client.meUser())?.role === 'editor')
+  const author = await onboard(owner.client, 'author', 'author@example.test')
+  check('Super Admin invites an Author', (await author.client.meUser())?.role === 'author')
   await resetIpLimits()
-  const helper = await onboard(admin.client, 'seo_helper', 'seo@example.test')
-  check('Admin invites an SEO Helper', (await helper.client.meUser())?.role === 'seo_helper')
+  const helper = await onboard(owner.client, 'seo_helper', 'seo@example.test')
+  check('Super Admin invites an SEO Helper', (await helper.client.meUser())?.role === 'seo_helper')
   {
-    for (const role of ['owner', 'admin']) {
+    for (const role of ['owner', 'admin', 'editor', 'author', 'seo_helper']) {
       const r = await admin.client.call('invite-create', { email: `x-${role}@example.test`, role })
-      check(`Admin cannot invite ${role}`, r.status === 403, r)
+      check(`Only the Super Admin gives access: Admin cannot invite ${role}`, r.status === 403, r)
     }
+    const al = await admin.client.call('staff-list')
+    check('Admin cannot open team management', al.status === 403, al)
     const ed = await editor.client.call('invite-create', { email: 'x@example.test', role: 'author' })
     check('Editor cannot invite anyone', ed.status === 403, ed)
     const bogus = await owner.client.call('invite-create', { email: 'y@example.test', role: 'superuser' })
@@ -685,10 +702,12 @@ try {
     check('Admin cannot disable the owner', a3.status === 403, a3)
 
     const authorSession = author.client.clone('author-old')
-    const a4 = await admin.client.call('role-change', { userId: author.id, role: 'editor' })
-    check('Admin changes Author -> Editor', a4.status === 200, a4)
+    const a5 = await admin.client.call('role-change', { userId: author.id, role: 'editor' })
+    check('Admin cannot change anyone else’s role either', a5.status === 403, a5)
+    const a4 = await owner.client.call('role-change', { userId: author.id, role: 'editor' })
+    check('Super Admin changes Author -> Editor', a4.status === 200, a4)
     check("Target's sessions are revoked on role change", (await authorSession.call('me')).data.signedIn === false)
-    await admin.client.call('role-change', { userId: author.id, role: 'author' })
+    await owner.client.call('role-change', { userId: author.id, role: 'author' })
     await loginFull(author)
 
     // Escalation through Payload's own REST / GraphQL
@@ -802,7 +821,8 @@ try {
     const old = editor.client.clone('editor-old')
     const f = await R.call('forgot-password', { email: editor.email })
     const fUnknown = await R.call('forgot-password', { email: 'ghost@example.test' })
-    check('Forgot-password answers identically for unknown emails', f.data.message === fUnknown.data.message, [f.data, fUnknown.data])
+    check('Forgot password sends a code to a registered email', f.status === 200, f.data)
+    check('Forgot password for an unknown email says "not registered"', fUnknown.status === 404 && fUnknown.data.code === 'not_registered', fUnknown.data)
     const code = await nextCode(editor.email)
     for (let i = 0; i < 4; i++) await R.call('reset-password', { email: editor.email, code: code === '000000' ? '111111' : '000000', password: pw() })
     const fifth = await R.call('reset-password', { email: editor.email, code: code === '000000' ? '111111' : '000000', password: pw() })
@@ -861,7 +881,7 @@ try {
     check('Owner disables the SEO Helper', d.status === 200, d)
     check("Disabled user's sessions are revoked", (await helperOld.call('me')).data.signedIn === false)
     const dl = await new Client('disabled').call('login', { email: helper.email, password: helper.password })
-    check('Disabled user cannot sign in', dl.status === 401, dl)
+    check('Disabled user cannot sign in ("access turned off")', dl.status === 403 && dl.data.code === 'account_disabled', dl)
 
     const evil = await owner.client.call('logout-everywhere', {}, { origin: 'https://evil.example' })
     check('Auth API rejects a foreign Origin', evil.status === 403, evil)

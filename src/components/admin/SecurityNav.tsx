@@ -1,6 +1,6 @@
 import type { ServerProps } from 'payload'
 
-/** Extra admin nav links: account security for everyone, staff management for owners/admins. */
+/** Extra admin nav links: account security for everyone, team access for the Super Admin. */
 export function SecurityNav({ user }: ServerProps) {
   const role = (user as { role?: string } | undefined)?.role
   const link = { display: 'block', padding: '6px 0', fontSize: 14, textDecoration: 'none' } as const
@@ -10,9 +10,9 @@ export function SecurityNav({ user }: ServerProps) {
       <a href="/auth/account" style={link}>
         Security &amp; MFA
       </a>
-      {role === 'owner' || role === 'admin' ? (
+      {role === 'owner' ? (
         <a href="/auth/staff" style={link}>
-          Staff &amp; invitations
+          Team &amp; access
         </a>
       ) : null}
     </div>

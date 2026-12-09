@@ -1,12 +1,14 @@
 'use client'
 
+import { ShieldCheck, TimerOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 
 import { api } from '@/components/auth/api'
 import { SecondFactor } from '@/components/auth/SecondFactor'
-import { Alert, Card } from '@/components/auth/ui'
+import { AuthShell, Skeleton, TextLink } from '@/components/auth/ui'
 
-type Me = { signedIn: boolean; stage?: string; mfa?: { totp: boolean; passkeys: unknown[]; recoveryCodesLeft: number } }
+type Me = { signedIn: boolean; stage?: string; user?: { name: string }; mfa?: { totp: boolean; passkeys: unknown[]; recoveryCodesLeft: number } }
 
 export default function MfaPage() {
   const [me, setMe] = useState<Me | null>(null)
@@ -21,17 +23,31 @@ export default function MfaPage() {
       .catch(() => setMe({ signedIn: false }))
   }, [])
 
-  if (!me) return <Card title="Loading…">{null}</Card>
-  if (!me.signedIn || me.stage !== 'mfa' || !me.mfa) {
+  if (me && (!me.signedIn || me.stage !== 'mfa' || !me.mfa)) {
     return (
-      <Card title="Sign in again">
-        <Alert>Your sign-in took too long or has ended. <a className="underline" href="/auth/login">Start again</a>.</Alert>
-      </Card>
+      <AuthShell icon={TimerOff} title="Sign in again" subtitle="Your sign-in took too long or has ended." footer={<TextLink href="/auth/login">Back to sign in</TextLink>}>
+        {null}
+      </AuthShell>
     )
   }
   return (
-    <Card title="Two-step verification" subtitle="Confirm it’s you to open the dashboard.">
-      <SecondFactor methods={me.mfa} onDone={(r) => window.location.assign(r.next ?? '/admin')} />
-    </Card>
+    <AuthShell
+      icon={ShieldCheck}
+      title={me?.user?.name ? `Hi ${me.user.name.split(' ')[0]}, one more step` : 'One more step'}
+      subtitle="Confirm it’s you to open your dashboard."
+      footer={<TextLink href="/auth/login">Use a different account</TextLink>}
+    >
+      {me?.mfa ? (
+        <SecondFactor
+          methods={me.mfa}
+          onDone={(r) => {
+            toast.success('Signed in. Welcome back!')
+            window.location.assign(r.next ?? '/admin')
+          }}
+        />
+      ) : (
+        <Skeleton />
+      )}
+    </AuthShell>
   )
 }

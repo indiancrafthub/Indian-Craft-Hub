@@ -15,8 +15,8 @@ const isRole = (r: unknown): r is Role => typeof r === 'string' && (ROLES as rea
 
 async function requireManager(ctx: Ctx) {
   const { session, user } = await requireSession(ctx.headers, ['full'])
-  if (user.status !== 'active' || (user.role !== 'owner' && user.role !== 'admin')) {
-    throw new AuthError('Only owners and admins can manage staff.', 403, 'forbidden')
+  if (user.status !== 'active' || user.role !== 'owner') {
+    throw new AuthError('Only the Super Admin can manage team access.', 403, 'forbidden')
   }
   return { session, user }
 }

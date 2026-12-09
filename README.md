@@ -1,4 +1,4 @@
-# Indian Craft Hub: blog + CMS
+﻿# Indian Craft Hub: blog + CMS
 
 Payload CMS 3 + Next.js App Router + PostgreSQL + Tailwind CSS, in one app. The requirements are in [SPEC.md](SPEC.md).
 
@@ -6,9 +6,9 @@ Payload CMS 3 + Next.js App Router + PostgreSQL + Tailwind CSS, in one app. The 
 |---|---|
 | Site | <http://localhost:3000> |
 | Admin dashboard | <http://localhost:3000/admin> |
-| Staff sign-in | <http://localhost:3000/auth/login> |
+| Register (first run) / Sign in | <http://localhost:3000/auth> (opens Register until the Super Admin exists, then Sign in) |
 | Account security (MFA, email, sessions) | <http://localhost:3000/auth/account> |
-| Staff & invitations (Owner/Admin) | <http://localhost:3000/auth/staff> |
+| Team & access (Super Admin only) | <http://localhost:3000/auth/staff> |
 | Mailpit (local inbox, catches every email) | <http://localhost:8025> |
 
 ## Prerequisites (Windows)
@@ -53,42 +53,44 @@ pnpm start          # production server on http://localhost:3000 (after pnpm bui
 
 While developing, use `pnpm dev` instead of `pnpm start`.
 
-## Creating the owner account (first run only)
+## Registering the Super Admin (first run only)
 
-Nobody can make themselves owner from the website: there is no "create first user" screen, and Payload's own sign-up, login and user-creation endpoints are blocked. The first owner is created with a one-time link that only someone with access to this computer can generate:
+Until the Super Admin exists, the site opens on the **Register** screen (<http://localhost:3000/auth>). Registration needs a one-time **setup key** that only someone with access to this computer can generate, so a stranger can't claim the account. Payload's own sign-up, login and user-creation endpoints are blocked.
 
 ```powershell
 pnpm auth:owner-setup
 ```
 
-It prints a link like `http://localhost:3000/setup#t=…`. The link is valid for **30 minutes**, works **once**, and running the command again cancels the previous link. Then:
+It prints a setup key and a link like `http://localhost:3000/auth/register#t=â€¦` that fills the key in for you. The key is valid for **30 minutes**, works **once**, and running the command again cancels the previous key. Then:
 
-1. Open the link. Enter your full name, email, mobile number (edit the country code if you are not in India) and a password of **at least 15 characters**. Pasting from a password manager is fine.
+1. Open the link (or <http://localhost:3000/auth/register> and paste the key). Enter your full name, email, mobile number (edit the country code if you are not in India) and a password of **at least 15 characters** twice. Pasting from a password manager is fine.
 2. A 6-digit code is emailed to you. Locally it lands in Mailpit (<http://localhost:8025>). Enter it on the next screen. Codes expire after 5 minutes. You can request a new one after 60 seconds, and fix a mistyped email on the same screen.
 3. Set up two-step verification: a **passkey** (fingerprint, face or security key) or an **authenticator app** (scan the QR code).
 4. Save the 10 **recovery codes** shown once. Each works once if you lose your phone or passkey.
 5. You land on the dashboard.
 
+After that, registration closes: <http://localhost:3000/auth> shows only **Sign in** and **Forgot password**. Messages such as â€œPassword does not matchâ€ or â€œYou are not registeredâ€ appear as toasts at the top of the screen.
+
 If you stop part-way, the unfinished sign-up stays powerless and expires: unverified sign-ups after 24 hours, and verified-but-no-MFA accounts after 24 hours. To start over sooner, run `pnpm auth:owner-setup --restart`. Once an owner exists the command refuses to run.
 
 ## Staff and roles
 
-Owners and Admins invite people from **Account → Staff & invitations** (link in the admin sidebar, or <http://localhost:3000/auth/staff>). An invitation is for one email address and one role, expires after 72 hours, and works once. The invited person sets a password, verifies their email and sets up MFA, exactly like the owner.
+Only the **Super Admin** gives access. They invite people from **Account â†’ Team & access** (link in the admin sidebar, or <http://localhost:3000/auth/staff>). There is no public registration. An invitation is for one email address and one role, expires after 72 hours, and works once. The invited person sets a password, verifies their email and sets up MFA, exactly like the owner.
 
 | Role | Can do |
 |---|---|
-| Owner | Everything, including inviting Admins/Owners and changing anyone's role |
-| Admin | Invite Editors, Authors and SEO Helpers; change their roles; disable them; publish; site settings |
+| Super Admin (owner) | Everything. The only role that can invite people, change roles and turn access off |
+| Admin | Publish; site settings; read the audit log (cannot invite or change access) |
 | Editor | Create, edit and **publish** any post; approve SEO suggestions; categories, media, redirects |
 | Author | Write posts and edit **their own drafts**; mark a draft "Submitted for review"; cannot publish |
 | SEO Helper | Read everything; save **SEO suggestions** (title, description, noindex, canonical) for an Editor to approve; cannot edit posts or live noindex/canonical |
 | Visitor | Reads published posts; no account needed |
 
-The last active Owner can't be demoted or disabled. Role changes, email changes, replacing MFA and new recovery codes ask you to confirm your password and second factor again (valid for 10 minutes). Every invitation, email-code outcome, sign-in, recovery and role change is recorded in **Audit logs** (Owners/Admins), without passwords, codes, tokens or recovery codes.
+The last active Super Admin can't be demoted or disabled. Role changes, email changes, replacing MFA and new recovery codes ask you to confirm your password and second factor again (valid for 10 minutes). Every invitation, email-code outcome, sign-in, recovery and role change is recorded in **Audit logs** (Super Admin/Admins), without passwords, codes, tokens or recovery codes.
 
 ## Signing in, sessions and passwords
 
-- Sign in at <http://localhost:3000/auth/login> (the admin sends you there). Password first, then passkey, authenticator code or a recovery code.
+- Sign in at <http://localhost:3000/auth/login> with your email and password (the admin sends you there). The server tells you if the email isn't registered, the password is wrong, or your access is turned off; failed attempts are rate-limited. Password first, then passkey, authenticator code or a recovery code.
 - Sessions are server-side: HttpOnly cookies (also `Secure` and `__Host-` prefixed when `NEXT_PUBLIC_SERVER_URL` is https), 12-hour maximum, 2 hours idle. **Sign out everywhere** is on the Account page.
 - **Forgot password** (link on the sign-in page) emails a 6-digit code. Resetting the password signs out all sessions but **does not remove MFA**: you still need your second factor.
 
@@ -119,14 +121,14 @@ Send from a domain you control, with SPF and DKIM set up as your provider explai
 
 ## First post
 
-1. In the admin go to **Posts → Create new**. Fill in the title, an excerpt and the content, and pick a category in the sidebar.
+1. In the admin go to **Posts â†’ Create new**. Fill in the title, an excerpt and the content, and pick a category in the sidebar.
 2. **Save draft** keeps it private (it won't appear on the site or in the sitemap). **Publish** (Editors and above) makes it live at `/blog/<slug>`.
 3. Changing the slug of a published post automatically adds a permanent redirect from the old URL (see **Redirects**).
 4. Under **SEO**, Editors can tick **noindex** (hides the post from search engines and the sitemap) or set a **canonical URL**.
 
 ## Listing mode
 
-Go to **Admin → Globals → Site Settings → Listing mode**. Choose either **Numbered pagination** or a **Load more button**. Both use real `?page=N` links, so they work without JavaScript. The change takes effect immediately (no rebuild). **Posts per page** is set there too.
+Go to **Admin â†’ Globals â†’ Site Settings â†’ Listing mode**. Choose either **Numbered pagination** or a **Load more button**. Both use real `?page=N` links, so they work without JavaScript. The change takes effect immediately (no rebuild). **Posts per page** is set there too.
 
 ## Scripts
 

@@ -48,6 +48,17 @@ function validEmail(email: unknown): string {
 
 /* ---------------- Owner setup tokens (created by the local CLI) ---------------- */
 
+/**
+ * Which screen the site opens on. Until the Super Admin exists (no users at all and setup not
+ * completed) it is "register"; afterwards only "login" (with forgot password) is offered.
+ */
+export async function authEntry(): Promise<'register' | 'login'> {
+  const { rows } = await q<{ users: number; activated: boolean | null }>(
+    `SELECT (SELECT count(*) FROM users)::int AS users, (SELECT activated_at IS NOT NULL FROM ich_auth_setup WHERE id = 1) AS activated`,
+  )
+  return rows[0].users === 0 && !rows[0].activated ? 'register' : 'login'
+}
+
 export async function ownerSetupState() {
   const { rows } = await q<{ activated_at: Date | null; owner_user_id: number | null; claimed_at: Date | null }>(
     `SELECT activated_at, owner_user_id, claimed_at FROM ich_auth_setup WHERE id = 1`,

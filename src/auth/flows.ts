@@ -37,7 +37,10 @@ import {
 import { findUserByEmail, findUserById, getPasswordHash, isValidEmail, normaliseEmail, setPasswordHash, updateUserFields, type UserRow } from './users'
 
 const MIN15 = 15 * 60_000
-const GENERIC_LOGIN_ERROR = 'Email or password is incorrect.'
+// Clear, specific messages (requested). Failed attempts are rate-limited per account and per IP.
+const NOT_REGISTERED = 'You are not registered with this email. Ask the Super Admin for an invitation.'
+const WRONG_PASSWORD = 'Incorrect password. Please try again.'
+const ACCOUNT_DISABLED = 'Your access has been turned off. Contact the Super Admin.'
 
 export type Ctx = { headers: Headers; info: ReqInfo; jar: CookieJar }
 
@@ -121,8 +124,11 @@ export async function login(ctx: Ctx, body: Record<string, unknown>) {
   if (!user || !ok || user.status === 'disabled') {
     await recordEvent('login_fail_ip', ctx.info.ip)
     await recordEvent('login_fail_account', email)
-    await audit({ event: 'login.password_failed', outcome: 'failure', email, subjectUserId: user?.id, ...ctx.info, details: { disabled: user?.status === 'disabled' } })
-    throw new AuthError(GENERIC_LOGIN_ERROR, 401, 'bad_credentials')
+    const reason = !user ? 'not_registered' : !ok ? 'wrong_password' : 'account_disabled'
+    await audit({ event: 'login.password_failed', outcome: 'failure', email, subjectUserId: user?.id, ...ctx.info, details: { reason } })
+    if (!user) throw new AuthError(NOT_REGISTERED, 404, 'not_registered')
+    if (!ok) throw new AuthError(WRONG_PASSWORD, 401, 'wrong_password')
+    throw new AuthError(ACCOUNT_DISABLED, 403, 'account_disabled')
   }
 
   const current = await getSession(ctx.headers)
@@ -327,15 +333,11 @@ export async function forgotPassword(ctx: Ctx, body: Record<string, unknown>) {
 
   const user = await findUserByEmail(email)
   await audit({ event: 'password.reset_requested', outcome: 'info', email, subjectUserId: user?.id, ...ctx.info })
-  if (user && user.status !== 'disabled') {
-    try {
-      await issueChallenge({ purpose: 'password_reset', subject: { userId: user.id }, email: user.email, info: ctx.info })
-    } catch (error) {
-      // Rate-limit messages are shown; nothing reveals whether the account exists.
-      if (error instanceof AuthError && error.status === 429) throw error
-    }
-  }
-  return { ok: true, message: 'If an account exists for that email, we sent a 6-digit code. It expires in 5 minutes.' }
+  if (!user) throw new AuthError(NOT_REGISTERED, 404, 'not_registered')
+  if (user.status === 'disabled') throw new AuthError(ACCOUNT_DISABLED, 403, 'account_disabled')
+  const sent = await issueChallenge({ purpose: 'password_reset', subject: { userId: user.id }, email: user.email, info: ctx.info })
+  if (!sent.delivered) throw new AuthError('We couldn’t send the email right now. Please try again in a moment.', 503, 'delivery_failed')
+  return { ok: true, resendInSeconds: sent.resendInSeconds, message: `We sent a 6-digit code to ${user.email}. It expires in 5 minutes.` }
 }
 
 export async function resetPassword(ctx: Ctx, body: Record<string, unknown>) {

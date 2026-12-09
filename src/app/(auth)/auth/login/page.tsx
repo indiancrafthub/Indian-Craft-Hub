@@ -1,49 +1,15 @@
-'use client'
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
-import Link from 'next/link'
-import { useState } from 'react'
+import { authEntry } from '@/auth/registration'
 
-import { api, ApiError } from '@/components/auth/api'
-import { Alert, Button, Card, Field, inputClass, PasswordInput } from '@/components/auth/ui'
+import { LoginForm } from './LoginForm'
 
-export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [pending, setPending] = useState(false)
+export const metadata: Metadata = { title: 'Sign in' }
+export const dynamic = 'force-dynamic'
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    setPending(true)
-    try {
-      const res = await api<{ next: string }>('login', { email, password })
-      window.location.assign(res.next)
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong.')
-      setPending(false)
-    }
-  }
-
-  return (
-    <Card title="Staff sign in" subtitle="Readers don’t need an account: the blog is open to everyone.">
-      <Alert>{error}</Alert>
-      <form onSubmit={submit}>
-        <Field label="Email" htmlFor="email">
-          <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} />
-        </Field>
-        <Field label="Password" htmlFor="password">
-          <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
-        </Field>
-        <Button type="submit" pending={pending} className="w-full">
-          Continue
-        </Button>
-      </form>
-      <p className="mt-4 text-sm">
-        <Link href="/auth/forgot" className="text-orange-800 hover:underline">
-          Forgot your password?
-        </Link>
-      </p>
-    </Card>
-  )
+export default async function LoginPage() {
+  // Before the Super Admin exists there is nobody to sign in: show registration instead.
+  if ((await authEntry()) === 'register') redirect('/auth/register')
+  return <LoginForm />
 }

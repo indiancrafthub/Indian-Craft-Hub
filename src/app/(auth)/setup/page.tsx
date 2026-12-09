@@ -1,10 +1,8 @@
-import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
-import { OwnerSetup } from './OwnerSetup'
-
-export const metadata: Metadata = { title: 'Set up the owner account' }
 export const dynamic = 'force-dynamic'
 
+/** Old setup links (/setup#t=…) still work: browsers keep the #fragment across this redirect. */
 export default function SetupPage() {
-  return <OwnerSetup />
+  redirect('/auth/register')
 }

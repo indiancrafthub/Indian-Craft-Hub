@@ -69,9 +69,12 @@ try {
         [sha256(token), AUTH.setupLinkTtlMs],
       )
       await audit({ event: 'owner_setup.link_created', outcome: 'success', details: { via: 'cli', ttlMinutes: AUTH.setupLinkTtlMs / 60000 } })
-      out('\nOwner setup link (single use, expires in 30 minutes). Open it in your browser on this computer:\n')
-      // The token is in the URL fragment, so it is never sent in request lines or written to server logs.
-      out(`  ${SERVER_URL}/setup#t=${token}\n`)
+      out('\nSuper Admin setup key (single use, expires in 30 minutes):\n')
+      out(`  ${token}\n`)
+      out(`Open ${SERVER_URL}/auth/register and paste it into the "Setup key" field,`)
+      out('or open this link, which fills the key in for you:\n')
+      // The key is in the URL fragment, so it is never sent in request lines or written to server logs.
+      out(`  ${SERVER_URL}/auth/register#t=${token}\n`)
     }
   }
 } finally {
