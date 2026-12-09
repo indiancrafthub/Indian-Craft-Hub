@@ -9,13 +9,23 @@ export type Brand = {
   name: string
   tagline: string
   logoUrl: string | null
+  /** Intrinsic logo size, so the header reserves its space before the image loads (no layout shift). */
+  logoWidth: number | null
+  logoHeight: number | null
+  /** Browser-tab icon: the site icon, else the logo. */
+  iconUrl: string | null
+  language: string
+  timezone: string
+  dateFormat: string
+  adminEmail: string
+  defaultRole: string
   /** Palette in use (logo colours or null for the default colours). */
   palette: Palette | null
   /** CSS that applies the palette, or '' for the default colours. */
   css: string
 }
 
-const EMPTY: Brand = { name: '', tagline: '', logoUrl: null, palette: null, css: '' }
+const EMPTY: Brand = { name: '', tagline: '', logoUrl: null, logoWidth: null, logoHeight: null, iconUrl: null, language: 'en-IN', timezone: 'Asia/Kolkata', dateFormat: 'long-in', adminEmail: '', defaultRole: 'author', palette: null, css: '' }
 
 async function load(): Promise<Brand> {
   try {
@@ -24,8 +34,24 @@ async function load(): Promise<Brand> {
     const s = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
     const logo = s.logo && typeof s.logo === 'object' ? (s.logo as Media) : null
     const logoUrl = logo ? (logo.sizes?.logo?.url ?? logo.url ?? null) : null
+    const icon = s.siteIcon && typeof s.siteIcon === 'object' ? (s.siteIcon as Media) : null
+    const iconUrl = icon ? (icon.sizes?.logo?.url ?? icon.url ?? null) : logoUrl
     const palette = s.colorMode !== 'default' && logo && isPalette(logo.palette) ? logo.palette : null
-    return { name: s.siteName?.trim() ?? '', tagline: s.tagline?.trim() ?? '', logoUrl, palette, css: themeCss(palette) }
+    return {
+      name: s.siteName?.trim() ?? '',
+      tagline: s.tagline?.trim() ?? '',
+      logoUrl,
+      logoWidth: logo ? ((logo.sizes?.logo?.url ? logo.sizes.logo.width : logo.width) ?? null) : null,
+      logoHeight: logo ? ((logo.sizes?.logo?.url ? logo.sizes.logo.height : logo.height) ?? null) : null,
+      iconUrl,
+      language: s.language || 'en-IN',
+      timezone: s.timezone || 'Asia/Kolkata',
+      dateFormat: s.dateFormat || 'long-in',
+      adminEmail: s.adminEmail || '',
+      defaultRole: s.defaultRole || 'author',
+      palette,
+      css: themeCss(palette),
+    }
   } catch {
     return EMPTY
   }
@@ -37,4 +63,10 @@ export const getBrand = cache(load)
 /** Business name for emails, authenticator apps and passkeys (not cached: called outside React). */
 export async function brandName(): Promise<string> {
   return (await load()).name
+}
+
+/** Business name and reply-to address for outgoing email. */
+export async function mailBrand(): Promise<{ name: string; replyTo: string }> {
+  const b = await load()
+  return { name: b.name, replyTo: b.adminEmail }
 }

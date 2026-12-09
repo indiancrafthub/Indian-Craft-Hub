@@ -179,7 +179,7 @@ async function totp(secret: string, label = 'x') {
 
 /** Is this secret present? 6-digit codes must stand alone (not inside a UUID or longer number). */
 const found = (hay: string, s: string) => (/^\d{6}$/.test(s) ? new RegExp(`(?<![0-9A-Za-z])${s}(?![0-9A-Za-z])`).test(hay) : hay.includes(s))
-const pw = () => keep(`${randomBytes(9).toString('base64url')}-${randomBytes(9).toString('base64url')}`)
+const pw = () => keep(`Qz7!${randomBytes(9).toString('base64url')}-${randomBytes(9).toString('base64url')}`)
 const resetIpLimits = () =>
   q(`DELETE FROM ich_auth_rate_events WHERE bucket IN ('otp_send_ip','register_ip','otp_fail_ip','login_fail_ip','reset_ip','otp_send_email','otp_fail_subject','login_fail_account','mfa_fail_user','invite_user')`)
 const skipCooldown = (email: string) =>
@@ -306,7 +306,7 @@ try {
     const r = await anon.rest('POST', '/api/users/first-register', { email: 'evil@example.test', password: 'x'.repeat(20), role: 'owner' })
     check("Payload's first-register endpoint is gone (404)", r.status === 404, r.status)
     const r2 = await anon.rest('GET', '/admin/create-first-user')
-    check('Admin create-first-user screen redirects to /auth/login', r2.status === 307 && (r2.location ?? '').endsWith('/auth/login'), r2)
+    check('Admin create-first-user screen redirects to /auth', r2.status === 307 && (r2.location ?? '').endsWith('/auth'), r2)
     const r3 = await anon.rest('POST', '/api/users', { name: 'Evil', email: 'evil@example.test', role: 'owner', status: 'active' })
     check('REST POST /api/users is refused', r3.status === 403 || r3.status === 401, r3.status)
     const r4 = await anon.rest('POST', '/api/graphql', {
@@ -317,12 +317,16 @@ try {
     check('No user was created by any of those', rows[0].n === '0', rows[0].n)
     const r5 = await anon.rest('POST', '/api/users/login', { email: 'a@example.test', password: 'x' })
     check("Payload's password login endpoint is gone (404)", r5.status === 404, r5.status)
-    const r6 = await anon.call('register-owner', { businessName: 'Evil Corp', fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
-    check('Owner registration without a setup link is refused', r6.status === 403 && r6.data.code === 'setup_link_invalid', r6)
+    const r6 = await new Client('nokey').call('register-owner', { businessName: 'First Visitor Co', fullName: 'First Visitor', email: 'first-visitor@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    check('Fresh install: Register works without any setup key', r6.status === 200 && r6.data.next === '/auth/verify-email', r6)
+    const settingsNow = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+    check('Business name is not applied before the email is verified', settingsNow.siteName !== 'First Visitor Co', settingsNow.siteName)
+    await q(`DELETE FROM ich_auth_registrations WHERE email = 'first-visitor@example.test'`)
+    await resetIpLimits()
     const r7 = await anon.call('register-owner', { token: randomToken(), businessName: 'Evil Corp', fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
     check('Owner registration with a made-up link is refused', r7.status === 403, r7)
     const r8 = await anon.rest('GET', '/admin')
-    check('Anonymous /admin redirects to sign-in', r8.status >= 300 && r8.status < 400 && (r8.location ?? '').includes('/auth/login'), [r8.status, r8.location])
+    check('Anonymous /admin redirects to sign-in', r8.status >= 300 && r8.status < 400 && (r8.location ?? '').endsWith('/auth'), [r8.status, r8.location])
     const r9 = await anon.rest('GET', '/api/users')
     check('Anonymous cannot list users', r9.status === 403 || r9.status === 401, r9.status)
     for (const path of ['/auth', '/auth/login']) {
@@ -443,16 +447,23 @@ try {
       check(`Client-supplied ${Object.keys(extra)[0]} is rejected`, r.status === 400 && r.data.code === 'forbidden_fields', r)
     }
     const weak = [
-      ['14 characters', 'Abcdefghijk12!'],
-      ['common password (15+ chars)', 'passwordpassword'],
-      ['repeated characters', 'aaaaaaaaaaaaaaaaaaaa'],
-      ['contains the business name', 'testcraftstudio2024!'],
+      ['5 characters', 'Ab1!x'],
+      ['no capital letter', 'lower-case-only-7!x'],
+      ['no small letter', 'UPPER-CASE-ONLY-7!X'],
+      ['no number', 'NoNumbersHere-at-all!'],
+      ['no special character', 'NoSpecialChars12345x'],
+      ['common password', 'Password1!'],
+      ['repeated characters', 'Aa1!Aa1!Aa1!Aa1!Aa1!'],
+      ['contains the business name', 'TestCraftStudio2024!'],
       ['longer than 128 characters', 'x7Q!'.repeat(33)],
     ]
     for (const [what, p] of weak) {
       const r = await O.call('register-owner', { ...base, password: p })
       check(`Password rejected: ${what}`, r.status === 400, r)
     }
+    const miss = await O.call('register-owner', { ...base, password: 'only lowercase letters here' })
+    check('Missing rules are named in the error', miss.status === 400 && miss.data.code === 'password_rules' && /capital letter/.test(miss.data.error) && /number/.test(miss.data.error) && /special character/.test(miss.data.error), miss.data)
+    await resetIpLimits()
     const long = await O.clone('long').call('setup-check', { token: link3 })
     check('Weak-password attempts did not use up the link', long.data.ok === true, long.data)
     const badMobile = await O.call('register-owner', { ...base, mobile: '12', password: ownerPassword })
@@ -564,6 +575,8 @@ try {
       const e = await anon.rest('GET', path)
       check(`After setup: ${path} goes to Login (registration closed)`, e.status === 307 && (e.location ?? '').endsWith('/auth/login'), [e.status, e.location])
     }
+    const closed = await new Client('late').call('register-owner', { businessName: 'Late Co', fullName: 'Late Person', email: 'late@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    check('After setup: registering without an invitation is refused (registration closed)', closed.status === 403 && closed.data.code === 'registration_closed', closed.data)
     const lp = await anon.rest('GET', '/auth/login')
     check('After setup: /auth/login renders with a Forgot password link', lp.status === 200 && String(lp.data).includes('/auth/forgot'), lp.status)
     const chk = await anon.call('setup-check', { token: link3 })

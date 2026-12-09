@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "base": "http://localhost:3100",
+    "runs": 3,
+    "device": "mobile",
+    "throttling": "Lighthouse simulated (mobile defaults)",
+    "label": "Local lab test",
+    "at": "2026-12-09T12:37:01.753Z"
+  },
+  "rows": [
+    {
+      "route": "home",
+      "path": "/",
+      "performance": 0.82,
+      "LCP": 1342.62006,
+      "TBT": 724,
+      "CLS": 0,
+      "FCP": 1342.62006,
+      "SI": 1558.9339712682113,
+      "imageBytes": 8607,
+      "scriptBytes": 158429,
+      "totalBytes": 203508
+    },
+    {
+      "route": "blog-archive",
+      "path": "/blog",
+      "performance": 0.77,
+      "LCP": 831.6014,
+      "TBT": 1153.9999999999998,
+      "CLS": 0,
+      "FCP": 831.6014,
+      "SI": 1538.7817272998611,
+      "imageBytes": 8607,
+      "scriptBytes": 159666,
+      "totalBytes": 204878
+    },
+    {
+      "route": "article",
+      "path": "/blog/banarasi-silk-weaving",
+      "performance": 0.73,
+      "LCP": 1132.57,
+      "TBT": 508.7635,
+      "CLS": 0.3364604267522679,
+      "FCP": 1132.57,
+      "SI": 1213.0969679967106,
+      "imageBytes": 8607,
+      "scriptBytes": 156813,
+      "totalBytes": 196294
+    },
+    {
+      "route": "contact-form",
+      "path": "/contact",
+      "performance": 0.72,
+      "LCP": 1034.5140000000001,
+      "TBT": 640.488,
+      "CLS": 0.3364604267522679,
+      "FCP": 1034.5140000000001,
+      "SI": 1194.0174540006249,
+      "imageBytes": 8607,
+      "scriptBytes": 158429,
+      "totalBytes": 195129
+    }
+  ]
+}

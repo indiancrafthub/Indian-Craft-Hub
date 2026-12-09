@@ -1,8 +1,10 @@
 'use client'
 
-import { Building2, Globe2, KeyRound, Mail, Phone, UserRound } from 'lucide-react'
+import { Building2, Globe2, Mail, Phone, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+
+import { passwordRulesMessage } from '@/lib/passwordRules'
 
 import { api, ApiError } from './api'
 import { Button, ConfirmPasswordField, PasswordField, TextField } from './ui'
@@ -22,11 +24,10 @@ const COUNTRY_CODES = [
   ['+94', 'Sri Lanka'],
 ] as const
 
-type Errors = Partial<Record<'setupKey' | 'businessName' | 'fullName' | 'email' | 'mobile' | 'password' | 'confirm', string>>
+type Errors = Partial<Record<'businessName' | 'fullName' | 'email' | 'mobile' | 'password' | 'confirm', string>>
 
 /** Super Admin sign-up (needs the setup key) and invitation sign-up. The server decides the role. */
 export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 'invite'; token?: string; fixedEmail?: string }) {
-  const [setupKey, setSetupKey] = useState(token ?? '')
   const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState(fixedEmail ?? '')
@@ -41,12 +42,12 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
 
   function validate(): Errors {
     const e: Errors = {}
-    if (kind === 'owner' && setupKey.trim().length < 20) e.setupKey = 'Paste the setup key from “pnpm auth:owner-setup”.'
     if (kind === 'owner' && businessName.trim().length < 2) e.businessName = 'Enter your business name.'
     if (fullName.trim().length < 2) e.fullName = 'Enter your full name.'
     if (kind === 'owner' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Enter a valid email address.'
     if (mobile.replace(/\D/g, '').length < 6) e.mobile = 'Enter your mobile number.'
-    if ([...password].length < 15) e.password = 'Use at least 15 characters.'
+    const rules = passwordRulesMessage(password)
+    if (rules) e.password = rules
     if (!e.password && confirm !== password) e.confirm = 'Passwords do not match.'
     return e
   }
@@ -62,7 +63,7 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
     }
     setPending(true)
     try {
-      const body: Record<string, unknown> = { token: kind === 'owner' ? setupKey.trim() : token, fullName, countryCode, mobile, password }
+      const body: Record<string, unknown> = { token, fullName, countryCode, mobile, password }
       if (kind === 'owner') {
         body.email = email
         body.businessName = businessName
@@ -76,7 +77,7 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
       const msg = a?.message ?? 'Something went wrong. Please try again.'
       toast.error(msg)
       if (!a) return
-      if (a.code === 'setup_link_invalid') setErrors({ setupKey: 'This key is invalid, expired or already used.' })
+      if (a.code === 'registration_closed') window.location.assign('/auth/login')
       else if (a.code === 'business_name_invalid') setErrors({ businessName: msg })
       else if (a.code === 'email_taken' || /email/i.test(msg)) setErrors({ email: msg })
       else if (/password/i.test(msg)) setErrors({ password: msg })
@@ -87,26 +88,6 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
 
   return (
     <form onSubmit={submit} noValidate>
-      {kind === 'owner' ? (
-        <TextField
-          label="Setup key"
-          icon={KeyRound}
-          value={setupKey}
-          onChange={(v) => {
-            setSetupKey(v)
-            clear('setupKey')
-          }}
-          error={errors.setupKey}
-          hint={
-            <>
-              Run <code className="rounded bg-stone-100 px-1 py-0.5 font-mono text-[11px]">pnpm auth:owner-setup</code> on the computer that runs the site.
-            </>
-          }
-          autoComplete="off"
-          spellCheck={false}
-          className="mb-5"
-        />
-      ) : null}
       {kind === 'owner' ? (
         <TextField
           label="Business name"

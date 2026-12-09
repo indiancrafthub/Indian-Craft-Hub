@@ -16,7 +16,8 @@ export async function resolveListing(basePath: string, searchParams: SearchParam
 
   if (parsed > 1 && parsed > listing.totalPages) notFound()
 
-  return { page: parsed, listing, mode: settings.listingMode ?? 'pagination' } as const
+  const dateOpts = { dateFormat: settings.dateFormat, timezone: settings.timezone }
+  return { page: parsed, listing, mode: settings.listingMode ?? 'pagination', dateOpts } as const
 }
 
 /** Validated page number for metadata (canonical); falls back to 1. */

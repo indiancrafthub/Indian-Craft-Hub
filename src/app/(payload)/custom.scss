@@ -1,0 +1,812 @@
+/*
+ * Admin theme: brand colours (variables from components/admin/Brand#BrandStyle), Plus Jakarta Sans,
+ * rounder surfaces, soft shadows and motion. Payload's own CSS sits in @layer payload-default, so these
+ * unlayered rules win without !important (except where Payload sets inline styles).
+ */
+
+:root {
+  --font-body: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --style-radius-s: 8px;
+  --style-radius-m: 12px;
+  --style-radius-l: 16px;
+  --ich-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ich-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
+  --ich-shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --ich-shadow-lg: 0 18px 40px -12px rgb(0 0 0 / 0.18);
+  --ich-ring: 0 0 0 4px color-mix(in oklab, var(--brand-500, #ea580c) 18%, transparent);
+  --ich-surface: var(--theme-elevation-0);
+  --ich-border: var(--theme-elevation-100);
+}
+
+/* ------------------------------------------------------------------ motion */
+
+@keyframes ich-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ich-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ich-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ich-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ich-blob {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(30px, -20px) scale(1.12);
+  }
+}
+
+body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 28%, transparent);
+}
+
+/* Every admin page slides in. */
+.collection-list__wrap,
+.collection-edit .document-fields,
+.global-edit .document-fields,
+.document-fields,
+.doc-header,
+.list-header,
+.modular-dashboard,
+.ich-dash {
+  animation: ich-fade-up 0.55s var(--ich-ease) backwards;
+}
+.doc-header {
+  animation-delay: 0.02s;
+}
+.document-fields {
+  animation-delay: 0.08s;
+}
+
+/* ------------------------------------------------------------------ navigation */
+
+.nav {
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--brand-500, #ea580c) 7%, transparent), transparent 60%),
+    var(--theme-elevation-0);
+  border-right: 1px solid var(--ich-border);
+}
+.nav__link {
+  position: relative;
+  border-radius: 10px;
+  padding: 7px 10px !important;
+  margin: 1px 0;
+  transition:
+    background 0.2s var(--ich-ease),
+    color 0.2s var(--ich-ease),
+    transform 0.2s var(--ich-ease);
+}
+.nav__link:hover {
+  background: var(--theme-elevation-50);
+  text-decoration: none !important;
+}
+.nav__link.active,
+.nav__link[aria-current='page'] {
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 12%, transparent);
+  color: var(--brand-700, #c2410c);
+  font-weight: 600;
+}
+.nav__link-indicator {
+  display: none !important;
+}
+.nav-group__toggle {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* ------------------------------------------------------------------ headers */
+
+.app-header {
+  backdrop-filter: saturate(1.4) blur(10px);
+  background: color-mix(in oklab, var(--theme-elevation-0) 80%, transparent);
+  border-bottom: 1px solid var(--ich-border);
+}
+.list-header__title,
+.doc-header__title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ------------------------------------------------------------------ buttons */
+
+.btn {
+  border-radius: 10px;
+  font-weight: 600;
+  transition:
+    transform 0.18s var(--ich-ease),
+    box-shadow 0.2s var(--ich-ease),
+    background-color 0.2s var(--ich-ease),
+    border-color 0.2s var(--ich-ease);
+}
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+.btn--style-primary {
+  background: linear-gradient(135deg, var(--brand-500, #ea580c), var(--brand2-600, #e11d48)) !important;
+  color: #fff !important;
+  border: 0;
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--brand-600, #ea580c) 70%, transparent);
+}
+.btn--style-primary:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -8px color-mix(in oklab, var(--brand-600, #ea580c) 80%, transparent);
+  filter: saturate(1.1);
+}
+.btn--style-secondary {
+  border-radius: 10px;
+  box-shadow: var(--ich-shadow-sm);
+}
+.btn--style-secondary:not(:disabled):hover {
+  border-color: var(--brand-400, #fb923c);
+  color: var(--brand-700, #c2410c);
+}
+.btn--style-pill {
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------------ form fields */
+
+.field-type input:not([type='checkbox']):not([type='radio']),
+.field-type textarea,
+.field-type .rs__control,
+.field-type .react-select .rs__control,
+.search-filter__input,
+.collection-list__search-input input {
+  border-radius: 10px !important;
+  transition:
+    border-color 0.2s var(--ich-ease),
+    box-shadow 0.25s var(--ich-ease),
+    background 0.2s var(--ich-ease);
+}
+.field-type input:not([type='checkbox']):not([type='radio']):hover,
+.field-type textarea:hover,
+.field-type .rs__control:hover {
+  border-color: var(--theme-elevation-300);
+}
+.field-type input:not([type='checkbox']):not([type='radio']):focus,
+.field-type textarea:focus,
+.field-type .rs__control--is-focused,
+.collection-list__search-input input:focus {
+  border-color: var(--brand-500, #ea580c) !important;
+  box-shadow: var(--ich-ring) !important;
+  outline: none;
+}
+.field-label {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.field-type.error input,
+.field-type.error textarea {
+  animation: ich-shake 0.4s backwards;
+}
+@keyframes ich-shake {
+  20%,
+  80% {
+    transform: translateX(-3px);
+  }
+  40%,
+  60% {
+    transform: translateX(3px);
+  }
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--brand-500, #ea580c);
+}
+
+/* Fields appear one after another on edit screens. */
+.render-fields > .field-type,
+.render-fields > div {
+  animation: ich-fade-up 0.5s var(--ich-ease) backwards;
+}
+@for $i from 1 through 16 {
+  .render-fields > :nth-child(#{$i}) {
+    animation-delay: #{0.04s * $i};
+  }
+}
+
+/* Tabs (e.g. General settings) */
+.tabs-field__tab-button {
+  border-radius: 10px 10px 0 0;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.tabs-field__tab-button--active {
+  color: var(--brand-700, #c2410c) !important;
+  box-shadow: inset 0 -3px 0 var(--brand-500, #ea580c);
+}
+
+/* Sidebar of the edit screen */
+.document-fields__sidebar {
+  background: var(--theme-elevation-50);
+}
+
+/* ------------------------------------------------------------------ tables */
+
+.table-wrap,
+.collection-list__tables .table {
+  border-radius: 16px;
+}
+.table {
+  background: var(--ich-surface);
+  border: 1px solid var(--ich-border);
+  border-radius: 16px;
+  box-shadow: var(--ich-shadow-sm);
+  overflow: hidden;
+}
+.table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table thead th {
+  background: var(--theme-elevation-50);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: var(--theme-elevation-600);
+}
+.table tbody tr {
+  transition: background 0.18s var(--ich-ease);
+  animation: ich-fade-up 0.45s var(--ich-ease) backwards;
+}
+@for $i from 1 through 20 {
+  .table tbody tr:nth-child(#{$i}) {
+    animation-delay: #{0.025s * $i};
+  }
+}
+.table tbody tr:hover {
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 5%, var(--ich-surface));
+}
+.table tbody td a {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ cards (dashboard collections) */
+
+.card {
+  border-radius: 16px !important;
+  border: 1px solid var(--ich-border);
+  background: var(--ich-surface);
+  box-shadow: var(--ich-shadow-sm);
+  transition:
+    transform 0.25s var(--ich-ease),
+    box-shadow 0.25s var(--ich-ease),
+    border-color 0.25s var(--ich-ease);
+  animation: ich-pop 0.45s var(--ich-ease) backwards;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ich-shadow-lg);
+  border-color: color-mix(in oklab, var(--brand-500, #ea580c) 40%, var(--ich-border));
+}
+@for $i from 1 through 12 {
+  .collections__card-list > :nth-child(#{$i}) .card {
+    animation-delay: #{0.05s * $i + 0.2s};
+  }
+}
+.collections__label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* Popups, drawers, toasts */
+.popup__content,
+.drawer__content,
+.toast {
+  border-radius: 14px !important;
+  box-shadow: var(--ich-shadow-lg);
+}
+.popup__content {
+  animation: ich-pop 0.2s var(--ich-ease) backwards;
+}
+
+/* Loading shimmer in brand tint */
+.collection-list__shimmer,
+.shimmer-effect {
+  background: linear-gradient(90deg, var(--theme-elevation-50), color-mix(in oklab, var(--brand-500, #ea580c) 8%, var(--theme-elevation-50)), var(--theme-elevation-50));
+  background-size: 200% 100%;
+  animation: ich-shimmer 1.6s linear infinite;
+}
+
+/* ------------------------------------------------------------------ custom dashboard (components/admin/Dashboard) */
+
+.ich-dash {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 36px;
+}
+.ich-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 32px 34px;
+  color: #fff;
+  background: linear-gradient(135deg, #1c1917 0%, #292524 45%, color-mix(in oklab, var(--brand2-600, #e11d48) 55%, #1c1917) 100%);
+  box-shadow: var(--ich-shadow-lg);
+  isolation: isolate;
+}
+.ich-hero::before,
+.ich-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(50px);
+  z-index: -1;
+  animation: ich-blob 14s ease-in-out infinite;
+}
+.ich-hero::before {
+  width: 320px;
+  height: 320px;
+  top: -140px;
+  right: -60px;
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 70%, transparent);
+}
+.ich-hero::after {
+  width: 260px;
+  height: 260px;
+  bottom: -150px;
+  left: 30%;
+  background: color-mix(in oklab, var(--brand3-500, #c026d3) 55%, transparent);
+  animation-duration: 20s;
+  animation-direction: reverse;
+}
+.ich-hero h1 {
+  margin: 6px 0 6px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.ich-hero p {
+  margin: 0;
+  color: rgb(255 255 255 / 0.72);
+}
+.ich-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.18);
+}
+.ich-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.ich-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #fff;
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(6px);
+  transition:
+    transform 0.2s var(--ich-ease),
+    background 0.2s var(--ich-ease);
+  animation: ich-fade-up 0.5s var(--ich-ease) backwards;
+}
+.ich-chip:hover {
+  background: rgb(255 255 255 / 0.2);
+  transform: translateY(-2px);
+}
+.ich-chip--primary {
+  background: linear-gradient(135deg, var(--brand-500, #ea580c), var(--brand2-600, #e11d48));
+  border-color: transparent;
+  box-shadow: 0 8px 20px -8px var(--brand-600, #ea580c);
+}
+
+.ich-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+.ich-stat {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  text-decoration: none;
+  color: var(--theme-text);
+  background: var(--ich-surface);
+  border: 1px solid var(--ich-border);
+  box-shadow: var(--ich-shadow-sm);
+  transition:
+    transform 0.25s var(--ich-ease),
+    box-shadow 0.25s var(--ich-ease),
+    border-color 0.25s;
+  animation: ich-pop 0.5s var(--ich-ease) backwards;
+}
+.ich-stat:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--ich-shadow-lg);
+  border-color: color-mix(in oklab, var(--ich-tone, #ea580c) 45%, var(--ich-border));
+}
+.ich-stat::after {
+  content: '';
+  position: absolute;
+  right: -30px;
+  top: -30px;
+  width: 110px;
+  height: 110px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ich-tone, #ea580c) 12%, transparent);
+  transition: transform 0.4s var(--ich-ease);
+}
+.ich-stat:hover::after {
+  transform: scale(1.25);
+}
+.ich-stat__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--ich-tone, #ea580c);
+  background: color-mix(in oklab, var(--ich-tone, #ea580c) 14%, transparent);
+}
+.ich-stat__value {
+  margin-top: 14px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ich-stat__label {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.ich-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+}
+@media (max-width: 1100px) {
+  .ich-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ich-panel {
+  border-radius: 20px;
+  background: var(--ich-surface);
+  border: 1px solid var(--ich-border);
+  box-shadow: var(--ich-shadow-sm);
+  padding: 20px 22px;
+  animation: ich-fade-up 0.55s var(--ich-ease) backwards;
+}
+.ich-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ich-panel__head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ich-panel__head a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-600, #ea580c);
+  text-decoration: none;
+}
+.ich-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 10px;
+  margin: 0 -10px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--theme-text);
+  transition:
+    background 0.18s,
+    transform 0.18s var(--ich-ease);
+  animation: ich-fade-up 0.45s var(--ich-ease) backwards;
+}
+.ich-row:hover {
+  background: var(--theme-elevation-50);
+  transform: translateX(3px);
+}
+.ich-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ich-row__meta {
+  font-size: 12px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+.ich-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ich-badge--published {
+  background: #dcfce7;
+  color: #166534;
+}
+.ich-badge--draft {
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-700);
+}
+.ich-badge--review {
+  background: #fef3c7;
+  color: #92400e;
+}
+.ich-badge--changes {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+.ich-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.ich-empty {
+  padding: 26px 10px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ compact layout (WordPress / Shopify density) */
+
+:root {
+  --nav-width: 248px;
+  --app-header-height: 52px;
+}
+@media (min-width: 1025px) {
+  :root {
+    --gutter-h: 28px;
+  }
+  /* The menu always stays open on desktop: no open/close toggle. */
+  .template-default__nav-toggler-wrapper,
+  .template-default__nav-toggler-container,
+  .nav-toggler,
+  .nav__mobile-close {
+    display: none !important;
+  }
+}
+
+/* Breadcrumb: "Dashboard" in words instead of the logo. */
+.step-nav {
+  font-size: 13px;
+  gap: 8px;
+}
+.step-nav .step-nav__home,
+.step-nav__home {
+  width: auto !important;
+  height: auto !important;
+  flex-shrink: 0;
+}
+.step-nav__home > span {
+  display: none !important;
+}
+.step-nav__home::before {
+  content: 'Dashboard';
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Desktop: the menu is part of the page from the first paint, so clicking a link only swaps the page content. */
+@media (min-width: 1025px) {
+  .template-default,
+  .template-default--nav-hydrated,
+  .template-default--nav-open,
+  .template-default--nav-hydrated.template-default--nav-open {
+    grid-template-columns: var(--nav-width) minmax(0, 1fr) !important;
+    transition: none !important;
+  }
+  .template-default .nav,
+  .template-default--nav-hydrated .nav {
+    display: block !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+  .template-default__nav-overlay {
+    display: none !important;
+  }
+  .template-default .template-default__wrap {
+    min-width: 0 !important;
+  }
+}
+
+/* Menu: tighter rows and padding. */
+.nav__scroll {
+  padding: 16px 14px !important;
+}
+.nav__link {
+  padding: 6px 10px !important;
+  font-size: 14px;
+}
+.nav-group {
+  margin-bottom: 10px !important;
+}
+.nav-group__toggle {
+  margin-bottom: 4px;
+}
+
+/* Page headers and content: less empty space. */
+.doc-header {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.doc-header__title,
+.list-header__title {
+  font-size: 26px !important;
+  line-height: 1.2;
+}
+.list-header {
+  padding-top: 8px;
+  padding-bottom: 12px;
+}
+.collection-list__wrap {
+  padding-bottom: 24px;
+}
+.document-fields__main .document-fields__edit,
+.document-fields__sidebar-fields {
+  padding-top: 20px !important;
+}
+.render-fields > .field-type {
+  margin-bottom: 18px;
+}
+.table td,
+.table th {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+}
+.collections__group {
+  margin-bottom: 28px;
+}
+
+/* Dashboard: slimmer banner and cards. */
+.ich-dash {
+  gap: 18px;
+  margin-bottom: 28px;
+}
+.ich-hero {
+  padding: 22px 26px;
+  border-radius: 18px;
+}
+.ich-hero h1 {
+  font-size: 24px;
+  margin: 6px 0 4px;
+}
+.ich-hero__actions {
+  margin-top: 16px;
+}
+.ich-stats {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.ich-stat {
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+.ich-stat__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.ich-stat__value {
+  margin-top: 10px;
+  font-size: 24px;
+}
+.ich-grid {
+  gap: 16px;
+}
+.ich-panel {
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+.ich-row {
+  padding: 8px 10px;
+}
+
+
+/* ------------------------------------------------------------------ dropdown layering
+ * Entrance animations use fill-mode "backwards": once they finish they leave no transform behind.
+ * (With "both", every field kept a transform, became its own stacking context, and an open select
+ * menu was painted underneath the next field, hiding its options.) The field being edited is also
+ * lifted above its neighbours, and long option lists scroll inside the viewport.
+ */
+.field-type:focus-within,
+.field-type:has(.rs__menu) {
+  position: relative;
+  z-index: 30;
+}
+.rs__menu {
+  z-index: 40 !important;
+}
+.rs__menu-list {
+  max-height: min(300px, 45vh) !important;
+  overscroll-behavior: contain;
+}
+.rs__option--is-focused {
+  outline: 2px solid var(--brand-500, #ea580c);
+  outline-offset: -2px;
+}

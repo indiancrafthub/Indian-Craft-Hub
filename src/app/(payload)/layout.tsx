@@ -9,6 +9,7 @@ import React from 'react'
 import { requireAdminSession } from '@/auth/adminGate'
 
 import { importMap } from './admin/importMap.js'
+import '@fontsource-variable/plus-jakarta-sans'
 import './custom.scss'
 
 type Args = {

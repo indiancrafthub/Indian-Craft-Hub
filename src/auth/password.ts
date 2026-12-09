@@ -6,6 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { AUTH } from './config'
 import { AuthError } from './errors'
+import { missingPasswordRules, passwordRulesMessage } from '@/lib/passwordRules'
 
 /** Argon2id with OWASP's recommended minimum cost (19 MiB, 2 iterations, 1 lane). */
 const ARGON = { memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const
@@ -33,24 +34,35 @@ const zxcvbn = new ZxcvbnFactory({
 })
 
 /**
- * NIST SP 800-63B style policy: length 15–128, any characters (paste and password managers welcome),
- * no composition rules, reject common/guessable passwords and (optionally) known-breached ones.
+ * Policy: 6–128 characters with at least one capital letter, one small letter, one number and one
+ * special character (rules in lib/passwordRules, also shown live in the forms); common/guessable
+ * passwords and (optionally) known-breached ones are rejected too. Paste and password managers welcome.
  */
 export async function assertStrongPassword(password: unknown, userInputs: string[] = []): Promise<string> {
   if (typeof password !== 'string') throw new AuthError('Password is required.')
   const length = [...password].length
   if (length < AUTH.passwordMinLength) {
-    throw new AuthError(`Use at least ${AUTH.passwordMinLength} characters. A short phrase of several words works well.`, 400, 'weak_password')
+    throw new AuthError(`Use at least ${AUTH.passwordMinLength} characters.`, 400, 'weak_password')
   }
   if (length > AUTH.passwordMaxLength) {
     throw new AuthError(`Use at most ${AUTH.passwordMaxLength} characters.`, 400, 'weak_password')
+  }
+  const missing = missingPasswordRules(password)
+  if (missing.length) {
+    throw new AuthError(passwordRulesMessage(password)!, 400, 'password_rules', { missing: missing.map((r) => r.key) })
+  }
+
+  // Never your own name, email or business name (any capitalisation or spacing).
+  const flat = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  if (userInputs.some((u) => flat(u).length >= 5 && flat(password).includes(flat(u)))) {
+    throw new AuthError('Password can’t contain your name, email or business name.', 400, 'weak_password')
   }
 
   const result = zxcvbn.check(password, userInputs.filter(Boolean))
   const inCommonList = result.sequence.some(
     (m) => m.pattern === 'dictionary' && 'dictionaryName' in m && m.dictionaryName === 'passwords' && m.token.length >= password.length * 0.6,
   )
-  if (inCommonList || result.score < 3) {
+  if (inCommonList || result.score < 2) {
     throw new AuthError('That password is too common or easy to guess. Try a longer, less predictable phrase.', 400, 'weak_password')
   }
 

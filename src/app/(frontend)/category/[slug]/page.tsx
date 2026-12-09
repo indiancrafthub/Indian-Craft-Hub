@@ -33,7 +33,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (!category) notFound()
 
   const basePath = `/category/${category.slug}`
-  const { listing, mode } = await resolveListing(basePath, searchParams, category.id)
+  const { listing, mode, dateOpts } = await resolveListing(basePath, searchParams, category.id)
 
   return (
     <>
@@ -42,7 +42,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         <h1 className="mt-1 font-serif text-4xl text-stone-900">{category.name}</h1>
         {category.description ? <p className="mt-3 max-w-2xl text-stone-600">{category.description}</p> : null}
       </header>
-      <PostListing basePath={basePath} listing={listing} mode={mode} categoryId={category.id} />
+      <PostListing basePath={basePath} listing={listing} mode={mode} categoryId={category.id} dateOpts={dateOpts} />
     </>
   )
 }

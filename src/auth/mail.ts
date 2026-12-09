@@ -34,12 +34,13 @@ export type MailResult = { ok: true } | { ok: false }
 /** Send one email. Returns ok:false on failure instead of throwing; never logs message bodies (they may hold codes). */
 export async function sendMail(to: string, subjectTemplate: string, textTemplate: string): Promise<MailResult> {
   try {
-    const { brandName } = await import('@/lib/brand')
-    const name = await brandName()
+    const { mailBrand } = await import('@/lib/brand')
+    const { name, replyTo } = await mailBrand()
     const subject = withBrand(subjectTemplate, name)
     const text = withBrand(textTemplate, name)
     await getTransport().sendMail({
       from: name ? { name, address: MAIL_ADDRESS } : MAIL_FROM,
+      replyTo: replyTo || undefined,
       to,
       subject,
       text,

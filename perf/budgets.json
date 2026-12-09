@@ -1,0 +1,11 @@
+{
+  "*": {
+    "performance": 0.85,
+    "LCP": 1500,
+    "TBT": 600,
+    "CLS": 0.05,
+    "FCP": 1300,
+    "scriptBytes": 184320,
+    "imageBytes": 409600
+  }
+}

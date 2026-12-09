@@ -1,0 +1,6 @@
+[
+  { "name": "home", "path": "/" },
+  { "name": "blog-archive", "path": "/blog" },
+  { "name": "article", "path": "/blog/banarasi-silk-weaving" },
+  { "name": "contact-form", "path": "/contact" }
+]

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { api } from '@/components/auth/api'
+import { passwordRulesMessage } from '@/lib/passwordRules'
 import { AuthShell, Button, ConfirmPasswordField, OtpInput, PasswordField, SuccessCheck, TextField, TextLink, toastError } from '@/components/auth/ui'
 
 const STEPS = ['Email', 'New password', 'Done']
@@ -58,9 +59,10 @@ export default function ForgotPasswordPage() {
       toast.error('Enter the 6-digit code from the email.')
       return
     }
-    if ([...password].length < 15) {
-      setPwError('Use at least 15 characters.')
-      toast.error('Use at least 15 characters.')
+    const rules = passwordRulesMessage(password)
+    if (rules) {
+      setPwError(rules)
+      toast.error(rules)
       return
     }
     if (confirm !== password) {

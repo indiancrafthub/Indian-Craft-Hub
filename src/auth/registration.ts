@@ -20,6 +20,7 @@ type Registration = {
   mobile_e164: string
   password_hash: string
   role: Role
+  business_name: string | null
 }
 
 /** Only these fields may be sent. Anything else (role, status, verified flags…) is rejected outright. */
@@ -33,7 +34,7 @@ function assertOnlyAllowed(body: Record<string, unknown>, kind: 'owner' | 'invit
   }
 }
 
-function validName(name: unknown): string {
+export function validName(name: unknown): string {
   if (typeof name !== 'string') throw new AuthError('Enter your full name.')
   const n = name.trim().replace(/\s+/g, ' ')
   if (n.length < 2 || n.length > 100) throw new AuthError('Enter your full name (2–100 characters).')
@@ -47,7 +48,7 @@ function validBusinessName(name: unknown): string {
   return n
 }
 
-function validEmail(email: unknown): string {
+export function validEmail(email: unknown): string {
   if (typeof email !== 'string') throw new AuthError('Enter your email address.')
   const e = normaliseEmail(email)
   if (!isValidEmail(e)) throw new AuthError('Enter a valid email address.')
@@ -117,18 +118,21 @@ export async function startRegistration(args: {
   let setupTokenId: string | null = null
 
   let businessName = ''
+  const withKey = typeof body.token === 'string' && body.token !== ''
   if (kind === 'owner') {
     businessName = validBusinessName(body.businessName)
     email = validEmail(body.email)
-    const check = await checkSetupToken(body.token)
+    // No setup key needed: on a fresh install the first person to register becomes the Super Admin.
+    // (A key from "pnpm auth:owner-setup" is still accepted, e.g. for owner recovery.)
+    const check = withKey ? await checkSetupToken(body.token) : (await authEntry()) === 'register' ? { ok: true } : { ok: false, reason: 'owner_exists' }
     if (!check.ok) {
       await audit({ event: 'owner_setup.link_rejected', outcome: 'failure', email, ...info, details: { reason: check.reason ?? 'invalid' } })
       throw new AuthError(
         check.reason === 'owner_exists'
-          ? 'This site already has an owner. Ask them for an invitation.'
-          : 'This setup link is invalid, expired or already used. Run the setup command again to get a new link.',
+          ? 'Registration is closed: this site already has a Super Admin. Sign in, or ask them for an invitation.'
+          : 'This setup key is invalid, expired or already used.',
         403,
-        'setup_link_invalid',
+        check.reason === 'owner_exists' ? 'registration_closed' : 'setup_link_invalid',
       )
     }
     role = 'owner'
@@ -149,7 +153,7 @@ export async function startRegistration(args: {
   const password = await assertStrongPassword(body.password, [fullName, email, email.split('@')[0], ...(businessName ? [businessName, businessName.replace(/\s+/g, '')] : [])])
   if (await emailTaken(email)) throw new AuthError('An account with this email already exists. Sign in instead.', 409, 'email_taken')
 
-  if (kind === 'owner') {
+  if (kind === 'owner' && withKey) {
     // Single use: claim the link now. A concurrent request with the same link gets nothing.
     const { rows } = await q<{ id: string }>(
       `UPDATE ich_auth_setup_tokens SET used_at = now()
@@ -158,10 +162,6 @@ export async function startRegistration(args: {
     )
     if (!rows[0]) throw new AuthError('This setup link has already been used. Run the setup command again.', 403, 'setup_link_invalid')
     setupTokenId = rows[0].id
-    // The business name is shown everywhere from now on (it can be changed later in Site Settings).
-    const { getPayloadClient } = await import('@/lib/payload')
-    const payload = await getPayloadClient()
-    await payload.updateGlobal({ slug: 'site-settings', data: { siteName: businessName }, overrideAccess: true })
   }
 
   // Any earlier unfinished registration for the same email (or invitation) is abandoned.
@@ -174,8 +174,8 @@ export async function startRegistration(args: {
   const regToken = randomToken()
   const { rows } = await q<{ id: string }>(
     `INSERT INTO ich_auth_registrations
-       (purpose, setup_token_id, invitation_id, full_name, email, mobile_e164, password_hash, role, token_hash, expires_at, ip)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + ($10::bigint * interval '1 millisecond'), $11)
+       (purpose, setup_token_id, invitation_id, full_name, email, mobile_e164, password_hash, role, token_hash, expires_at, ip, business_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + ($10::bigint * interval '1 millisecond'), $11, $12)
      RETURNING id`,
     [
       kind === 'owner' ? 'owner_setup' : 'invite',
@@ -189,6 +189,7 @@ export async function startRegistration(args: {
       sha256(regToken),
       AUTH.registrationTtlMs,
       info.ip,
+      kind === 'owner' ? businessName : null,
     ],
   )
   const registrationId = rows[0].id
@@ -205,7 +206,7 @@ export async function getRegistration(headers: Headers): Promise<Registration | 
   const token = readCookie(headers, COOKIES.registration)
   if (!token || token.length > 100) return null
   const { rows } = await q<Registration>(
-    `SELECT id, purpose, invitation_id, full_name, email, mobile_e164, password_hash, role
+    `SELECT id, purpose, invitation_id, full_name, email, mobile_e164, password_hash, role, business_name
        FROM ich_auth_registrations
       WHERE token_hash = $1 AND status = 'pending_email' AND expires_at > now()`,
     [sha256(token)],
@@ -288,6 +289,12 @@ export async function verifyRegistrationEmail(headers: Headers, code: unknown, i
       }
       return id
     })
+    // Only the person who actually became Super Admin names the business (changeable later in Site Settings).
+    if (reg.business_name) {
+      const { getPayloadClient } = await import('@/lib/payload')
+      const payload = await getPayloadClient()
+      await payload.updateGlobal({ slug: 'site-settings', data: { siteName: reg.business_name }, overrideAccess: true })
+    }
   } else {
     userId = await tx(async (db) => {
       const { rows } = await db.query<{ role: Role }>(

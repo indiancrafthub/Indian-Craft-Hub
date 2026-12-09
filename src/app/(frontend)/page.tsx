@@ -1,13 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { PageView } from '@/builder/PageView'
 import { PostCard } from '@/components/PostCard'
 import { toCardData } from '@/lib/cards'
 import { getPublishedPosts, getSiteSettings } from '@/lib/payload'
+import { getLivePage, pageMetadata } from '@/site-pages/data'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
+  // A published Home page (Pages → Home) replaces the built-in home layout.
+  const page = await getLivePage('/')
+  if (page) return pageMetadata(page, { canonicalPath: '/' })
   const settings = await getSiteSettings()
   return {
     title: { absolute: [settings.siteName, settings.tagline].filter(Boolean).join(': ') || 'Home' },
@@ -17,6 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
+  const page = await getLivePage('/')
+  if (page) return <PageView page={page} />
   const [settings, latest] = await Promise.all([getSiteSettings(), getPublishedPosts(1, 6)])
 
   return (
@@ -41,7 +48,7 @@ export default async function HomePage() {
         {latest.docs.length ? (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {latest.docs.map((post) => (
-              <PostCard key={post.id} post={toCardData(post)} />
+              <PostCard key={post.id} post={toCardData(post, settings)} />
             ))}
           </div>
         ) : (

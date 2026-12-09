@@ -41,7 +41,7 @@ try {
   if (setup.activated_at || activeOwner) {
     await audit({ event: 'owner_setup.link_rejected', outcome: 'failure', details: { reason: 'owner_exists', via: 'cli' } })
     err('\nAn owner already exists, so no setup link was created.')
-    err('Owners invite other staff from /auth/staff. For a locked-out owner, see "Owner recovery" in README.md.\n')
+    err('The Super Admin adds people from Security → Users in the dashboard. For a locked-out owner, see "Owner recovery" in README.md.\n')
     process.exitCode = 1
   } else {
     if (setup.owner_user_id) {
@@ -71,8 +71,8 @@ try {
       await audit({ event: 'owner_setup.link_created', outcome: 'success', details: { via: 'cli', ttlMinutes: AUTH.setupLinkTtlMs / 60000 } })
       out('\nSuper Admin setup key (single use, expires in 30 minutes):\n')
       out(`  ${token}\n`)
-      out(`Open ${SERVER_URL}/auth/register and paste it into the "Setup key" field,`)
-      out('or open this link, which fills the key in for you:\n')
+      out('(Not needed on a fresh install: the Register screen works without a key.)')
+      out('Open this link to register with it:\n')
       // The key is in the URL fragment, so it is never sent in request lines or written to server logs.
       out(`  ${SERVER_URL}/auth/register#t=${token}\n`)
     }

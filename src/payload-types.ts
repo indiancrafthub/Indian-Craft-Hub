@@ -67,11 +67,15 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    pages: Page;
     posts: Post;
     categories: Category;
     media: Media;
     'seo-suggestions': SeoSuggestion;
     redirects: Redirect;
+    menus: Menu;
+    forms: Form;
+    'page-templates': PageTemplate;
     users: User;
     'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
@@ -81,11 +85,15 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'seo-suggestions': SeoSuggestionsSelect<false> | SeoSuggestionsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    menus: MenusSelect<false> | MenusSelect<true>;
+    forms: FormsSelect<false> | FormsSelect<true>;
+    'page-templates': PageTemplatesSelect<false> | PageTemplatesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -99,9 +107,17 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'form-email-settings': FormEmailSetting;
+    'seo-settings': SeoSetting;
+    'analytics-settings': AnalyticsSetting;
+    'ai-settings': AiSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'form-email-settings': FormEmailSettingsSelect<false> | FormEmailSettingsSelect<true>;
+    'seo-settings': SeoSettingsSelect<false> | SeoSettingsSelect<true>;
+    'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>;
+    'ai-settings': AiSettingsSelect<false> | AiSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -132,19 +148,39 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Blog posts. Authors: save drafts and set "Submitted for review". Editors publish.
+ * Website pages. Open a page in the visual builder to edit its layout, SEO and publishing.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "posts".
+ * via the `definition` "pages".
  */
-export interface Post {
+export interface Page {
   id: number;
   title: string;
   /**
-   * Short summary shown on listing cards (max 300 characters).
+   * Home is served at /, Blog at /blog and Contact at /contact. Each role belongs to one page.
    */
-  excerpt?: string | null;
-  content: {
+  role?: ('standard' | 'home' | 'blog' | 'contact' | 'about') | null;
+  /**
+   * The page address, e.g. "our-story" for /our-story. Changing it on a published page redirects the old address.
+   */
+  slug?: string | null;
+  /**
+   * Public path (set from the role and permalink).
+   */
+  path?: string | null;
+  layout?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Content from before the visual builder. It is shown unchanged by the "Original rich text" block until you rebuild the page.
+   */
+  legacyContent?: {
     root: {
       type: string;
       children: {
@@ -158,44 +194,108 @@ export interface Post {
       version: number;
     };
     [k: string]: unknown;
-  };
-  coverImage?: (number | null) | Media;
-  /**
-   * Leave empty to generate from the title. Changing it on a published post creates a redirect from the old URL automatically.
-   */
-  slug: string;
-  reviewStatus?: ('draft' | 'in_review' | 'changes_requested' | 'approved') | null;
-  /**
-   * Set automatically on first publish.
-   */
-  publishedAt?: string | null;
-  category?: (number | null) | Category;
-  tags?: string[] | null;
-  author?: (number | null) | User;
+  } | null;
   seo?: {
     /**
-     * Defaults to the post title.
+     * Empty = the page title (independent of the visible H1).
      */
     metaTitle?: string | null;
     /**
-     * Defaults to the excerpt. Aim for 120–160 characters.
+     * Empty = the excerpt or site default. Aim for 120–160 characters.
      */
     metaDescription?: string | null;
     /**
-     * Social sharing image. Defaults to the cover image.
+     * Editorial metadata only: not used as a ranking signal and not scored.
+     */
+    keywords?: string[] | null;
+    focusPhrase?: string | null;
+    secondaryPhrases?: string[] | null;
+    pillar?: boolean | null;
+    ogTitle?: string | null;
+    ogDescription?: string | null;
+    ogType?: ('' | 'website' | 'article') | null;
+    /**
+     * Empty = the site title from Settings.
+     */
+    ogSiteName?: string | null;
+    /**
+     * Kept for older content; the image list below takes priority.
      */
     ogImage?: (number | null) | Media;
     /**
-     * Hide this post from search engines (also removes it from the sitemap). Editors only.
+     * First image is the main share image. 1200×630 works best.
      */
-    noindex?: boolean | null;
-    /**
-     * Optional canonical override: absolute URL or path starting with /. Editors only.
-     */
+    ogImages?:
+      | {
+          image: number | Media;
+          /**
+           * Empty = the image’s own ALT text.
+           */
+          alt?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    twitterCard?: ('' | 'summary' | 'summary_large_image') | null;
+    twitterTitle?: string | null;
+    twitterDescription?: string | null;
+    twitterImage?: (number | null) | Media;
+    twitterImageAlt?: string | null;
+    breadcrumbTitle?: string | null;
     canonicalUrl?: string | null;
+    robotsIndex?: ('inherit' | 'index' | 'noindex') | null;
+    robotsFollow?: ('inherit' | 'follow' | 'nofollow') | null;
+    inSitemap?: boolean | null;
+    proposal?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
   };
+  /**
+   * Rating markup is only emitted for an eligible reviewed item whose real ratings are visible on the page.
+   */
+  pageSchema?: {
+    type?: ('' | 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage' | 'FAQPage') | null;
+    /**
+     * Name of the reviewed item (or the page, if empty).
+     */
+    name?: string | null;
+    itemType?: ('' | 'Product' | 'Course' | 'Book' | 'Event' | 'Recipe' | 'SoftwareApplication') | null;
+    /**
+     * Average rating on the scale below.
+     */
+    ratingValue?: number | null;
+    bestRating?: number | null;
+    worstRating?: number | null;
+    /**
+     * ratingCount = number of ratings. Leave empty if unknown (never treated as 0).
+     */
+    ratingCount?: number | null;
+    /**
+     * reviewCount = number of written reviews. Leave empty if unknown.
+     */
+    reviewCount?: number | null;
+    ratingsVisible?: boolean | null;
+    /**
+     * Editorial note, e.g. “Customer reviews collected on this page”.
+     */
+    ratingSource?: string | null;
+  };
+  /**
+   * Weighted share of applicable SEO checks that pass.
+   */
+  seoScore?: number | null;
+  lastEditor?: (number | null) | User;
+  publishedAt?: string | null;
+  usedForms?: (number | Form)[] | null;
+  editRev?: number | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -256,22 +356,7 @@ export interface Media {
   };
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  name: string;
-  /**
-   * Leave empty to generate from the name. Changing it on a published post creates a redirect from the old URL automatically.
-   */
-  slug: string;
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Staff accounts. Invite people and change roles at /auth/staff (owners and admins).
+ * Team & access: everyone who can sign in to the dashboard.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -289,7 +374,7 @@ export interface User {
   mobile?: string | null;
   mobileVerified?: boolean | null;
   /**
-   * Changed by owners/admins at /auth/staff (re-authentication required).
+   * Changed by the Super Admin from Security → Users (re-authentication required).
    */
   role: 'owner' | 'admin' | 'editor' | 'author' | 'seo_helper';
   status: 'pending_mfa' | 'active' | 'disabled';
@@ -299,6 +384,341 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Contact, enquiry, newsletter and custom forms. Publish a form, then add it to any post with the "Form" block.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms".
+ */
+export interface Form {
+  id: number;
+  name: string;
+  fields?:
+    | {
+        type:
+          | 'text'
+          | 'email'
+          | 'tel'
+          | 'url'
+          | 'number'
+          | 'date'
+          | 'textarea'
+          | 'select'
+          | 'multiselect'
+          | 'radio'
+          | 'checkboxes'
+          | 'consent'
+          | 'file'
+          | 'hidden'
+          | 'heading'
+          | 'submit';
+        /**
+         * Shown to visitors. Safe to rename at any time.
+         */
+        label: string;
+        /**
+         * Merge tag {{key}}. Filled from the label on first save, then locked so templates and old entries keep working.
+         */
+        key?: string | null;
+        required?: boolean | null;
+        width?: ('full' | 'half') | null;
+        sensitive?: boolean | null;
+        /**
+         * For section headings this is the text under the heading.
+         */
+        helpText?: string | null;
+        placeholder?: string | null;
+        /**
+         * For multiple choices, separate values with commas. Hidden "static" fields send this value.
+         */
+        defaultValue?: string | null;
+        choices?:
+          | {
+              label: string;
+              /**
+               * Stored value; defaults to the label.
+               */
+              value?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        minLength?: number | null;
+        maxLength?: number | null;
+        /**
+         * Number, or date as YYYY-MM-DD.
+         */
+        min?: string | null;
+        max?: string | null;
+        /**
+         * The exact text the visitor agrees to. It is saved with each entry and subscription.
+         */
+        consentText?: string | null;
+        fileKinds?: ('pdf' | 'jpg' | 'png' | 'webp' | 'docx' | 'txt')[] | null;
+        maxFileMb?: number | null;
+        maxFiles?: number | null;
+        hiddenSource?: ('page_url' | 'page_title' | 'query_param' | 'static') | null;
+        paramName?: string | null;
+        showLogic?: ('all' | 'any') | null;
+        /**
+         * No rules = always shown. Rules can only use fields placed above this one. The server applies the same rules.
+         */
+        rules?:
+          | {
+              field: string;
+              operator: 'equals' | 'not_equals' | 'contains' | 'filled' | 'empty';
+              value?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  notification?: {
+    enabled?: boolean | null;
+    /**
+     * Leave empty to use the default recipient from Email settings.
+     */
+    recipients?: string[] | null;
+    cc?: string[] | null;
+    bcc?: string[] | null;
+    subject?: string | null;
+    /**
+     * Plain text with merge tags such as {{name}}, {{all_fields}}, {{form_name}}.
+     */
+    body?: string | null;
+    /**
+     * Key of a dropdown or radio field, e.g. enquiry_type.
+     */
+    routeField?: string | null;
+    /**
+     * Inboxes come from the allowlist in Email settings. Visitors can never choose an address.
+     */
+    routes?:
+      | {
+          match: string;
+          inbox: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  acknowledgement?: {
+    enabled?: boolean | null;
+    emailField?: string | null;
+    subject?: string | null;
+    body?: string | null;
+    signature?: string | null;
+  };
+  messages?: {
+    success?: string | null;
+    error?: string | null;
+    required?: string | null;
+    unavailable?: string | null;
+  };
+  afterSubmit?: {
+    mode?: ('message' | 'redirect') | null;
+    redirectPath?: string | null;
+  };
+  /**
+   * Newsletter forms create subscriptions (double opt-in) instead of enquiries.
+   */
+  formType?: ('contact' | 'enquiry' | 'newsletter' | 'custom') | null;
+  /**
+   * Needs TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env. A honeypot and rate limits are always on.
+   */
+  captcha?: boolean | null;
+  newsletter?: {
+    list?: string | null;
+    /**
+     * Change it when you change the consent text.
+     */
+    consentVersion?: string | null;
+    confirmSubject?: string | null;
+    /**
+     * Must contain {{confirm_url}}. An unsubscribe link is added automatically.
+     */
+    confirmBody?: string | null;
+    welcomeEnabled?: boolean | null;
+    welcomeSubject?: string | null;
+    welcomeBody?: string | null;
+  };
+  /**
+   * Empty = use the default from Email settings. 0 = keep until deleted.
+   */
+  retentionDays?: number | null;
+  internalNotes?: string | null;
+  /**
+   * Only Published forms accept entries. Paused forms show the unavailable message.
+   */
+  status: 'draft' | 'published' | 'paused' | 'archived';
+  /**
+   * Used once, when the form is created.
+   */
+  template?: ('contact' | 'enquiry' | 'newsletter' | 'blank') | null;
+  /**
+   * Used for hosted pages, e.g. the form with slug "contact" appears on /contact.
+   */
+  slug?: string | null;
+  /**
+   * Stable ID. Never changes.
+   */
+  uid?: string | null;
+  version?: number | null;
+  submissionCount?: number | null;
+  lastSubmissionAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Blog posts. Authors: save drafts and set "Submitted for review". Editors publish.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  /**
+   * Short summary shown on listing cards (max 300 characters).
+   */
+  excerpt?: string | null;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  coverImage?: (number | null) | Media;
+  /**
+   * Leave empty to generate from the title. Changing it on a published post creates a redirect from the old URL automatically.
+   */
+  slug: string;
+  reviewStatus?: ('draft' | 'in_review' | 'changes_requested' | 'approved') | null;
+  /**
+   * Set automatically on first publish.
+   */
+  publishedAt?: string | null;
+  category?: (number | null) | Category;
+  tags?: string[] | null;
+  author?: (number | null) | User;
+  seo?: {
+    /**
+     * Empty = the page title (independent of the visible H1).
+     */
+    metaTitle?: string | null;
+    /**
+     * Empty = the excerpt or site default. Aim for 120–160 characters.
+     */
+    metaDescription?: string | null;
+    /**
+     * Editorial metadata only: not used as a ranking signal and not scored.
+     */
+    keywords?: string[] | null;
+    focusPhrase?: string | null;
+    secondaryPhrases?: string[] | null;
+    pillar?: boolean | null;
+    ogTitle?: string | null;
+    ogDescription?: string | null;
+    ogType?: ('' | 'website' | 'article') | null;
+    /**
+     * Empty = the site title from Settings.
+     */
+    ogSiteName?: string | null;
+    /**
+     * Kept for older content; the image list below takes priority.
+     */
+    ogImage?: (number | null) | Media;
+    /**
+     * First image is the main share image. 1200×630 works best.
+     */
+    ogImages?:
+      | {
+          image: number | Media;
+          /**
+           * Empty = the image’s own ALT text.
+           */
+          alt?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    twitterCard?: ('' | 'summary' | 'summary_large_image') | null;
+    twitterTitle?: string | null;
+    twitterDescription?: string | null;
+    twitterImage?: (number | null) | Media;
+    twitterImageAlt?: string | null;
+    breadcrumbTitle?: string | null;
+    canonicalUrl?: string | null;
+    robotsIndex?: ('inherit' | 'index' | 'noindex') | null;
+    robotsFollow?: ('inherit' | 'follow' | 'nofollow') | null;
+    inSitemap?: boolean | null;
+    noindex?: boolean | null;
+    proposal?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  /**
+   * Rating markup is only emitted for an eligible reviewed item whose real ratings are visible on the page.
+   */
+  pageSchema?: {
+    type?: ('' | 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage' | 'FAQPage') | null;
+    /**
+     * Name of the reviewed item (or the page, if empty).
+     */
+    name?: string | null;
+    itemType?: ('' | 'Product' | 'Course' | 'Book' | 'Event' | 'Recipe' | 'SoftwareApplication') | null;
+    /**
+     * Average rating on the scale below.
+     */
+    ratingValue?: number | null;
+    bestRating?: number | null;
+    worstRating?: number | null;
+    /**
+     * ratingCount = number of ratings. Leave empty if unknown (never treated as 0).
+     */
+    ratingCount?: number | null;
+    /**
+     * reviewCount = number of written reviews. Leave empty if unknown.
+     */
+    reviewCount?: number | null;
+    ratingsVisible?: boolean | null;
+    /**
+     * Editorial note, e.g. “Customer reviews collected on this page”.
+     */
+    ratingSource?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  name: string;
+  /**
+   * Leave empty to generate from the name. Changing it on a published post creates a redirect from the old URL automatically.
+   */
+  slug: string;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Proposed SEO changes. Editors approve to apply them to the post.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -306,10 +726,12 @@ export interface User {
  */
 export interface SeoSuggestion {
   id: number;
-  post: number | Post;
+  post?: (number | null) | Post;
+  page?: (number | null) | Page;
   proposedMetaTitle?: string | null;
   proposedMetaDescription?: string | null;
-  proposedNoindex?: ('no_change' | 'index' | 'noindex') | null;
+  proposedNoindex?: ('no_change' | 'inherit' | 'index' | 'noindex') | null;
+  proposedFollow?: ('no_change' | 'inherit' | 'follow' | 'nofollow') | null;
   /**
    * Absolute URL (https://…) or a path starting with /.
    */
@@ -333,6 +755,143 @@ export interface Redirect {
   from: string;
   to: string;
   type: '308' | '301';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Build menus from pages, posts, categories and custom links, drag to reorder, nest sub items, then choose where each menu appears.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus".
+ */
+export interface Menu {
+  id: number;
+  name: string;
+  /**
+   * Drag the items into the order you prefer. Open an item to change its settings; add Sub items inside it for a dropdown.
+   */
+  items?:
+    | {
+        type: 'custom' | 'cmsPage' | 'page' | 'post' | 'category';
+        /**
+         * Text shown in the menu. Leave empty to use the page, post or category name.
+         */
+        label?: string | null;
+        url?: string | null;
+        page?: ('home' | 'blog') | null;
+        cmsPage?: (number | null) | Page;
+        post?: (number | null) | Post;
+        category?: (number | null) | Category;
+        /**
+         * Tooltip shown on hover.
+         */
+        titleAttr?: string | null;
+        cssClasses?: string | null;
+        rel?: string | null;
+        newTab?: boolean | null;
+        /**
+         * Shown under the link where the design supports it.
+         */
+        description?: string | null;
+        submenu?:
+          | {
+              type: 'custom' | 'cmsPage' | 'page' | 'post' | 'category';
+              /**
+               * Text shown in the menu. Leave empty to use the page, post or category name.
+               */
+              label?: string | null;
+              url?: string | null;
+              page?: ('home' | 'blog') | null;
+              cmsPage?: (number | null) | Page;
+              post?: (number | null) | Post;
+              category?: (number | null) | Category;
+              /**
+               * Tooltip shown on hover.
+               */
+              titleAttr?: string | null;
+              cssClasses?: string | null;
+              rel?: string | null;
+              newTab?: boolean | null;
+              /**
+               * Shown under the link where the design supports it.
+               */
+              description?: string | null;
+              nested?:
+                | {
+                    type: 'custom' | 'cmsPage' | 'page' | 'post' | 'category';
+                    /**
+                     * Text shown in the menu. Leave empty to use the page, post or category name.
+                     */
+                    label?: string | null;
+                    url?: string | null;
+                    page?: ('home' | 'blog') | null;
+                    cmsPage?: (number | null) | Page;
+                    post?: (number | null) | Post;
+                    category?: (number | null) | Category;
+                    /**
+                     * Tooltip shown on hover.
+                     */
+                    titleAttr?: string | null;
+                    cssClasses?: string | null;
+                    rel?: string | null;
+                    newTab?: boolean | null;
+                    /**
+                     * Shown under the link where the design supports it.
+                     */
+                    description?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * A location shows one menu. Choosing it here removes it from any other menu.
+   */
+  locations?: ('main' | 'mobile' | 'footer' | 'legal')[] | null;
+  /**
+   * Automatically add new categories to this menu.
+   */
+  autoAddCategories?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Saved from the Page Studio. Inserting a template creates an independent copy.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-templates".
+ */
+export interface PageTemplate {
+  id: number;
+  name: string;
+  description?: string | null;
+  kind: 'section' | 'layout';
+  /**
+   * Builder blocks (copied on insert).
+   */
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rootProps?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -386,6 +945,10 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
         relationTo: 'posts';
         value: number | Post;
       } | null)
@@ -404,6 +967,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'menus';
+        value: number | Menu;
+      } | null)
+    | ({
+        relationTo: 'forms';
+        value: number | Form;
+      } | null)
+    | ({
+        relationTo: 'page-templates';
+        value: number | PageTemplate;
       } | null)
     | ({
         relationTo: 'users';
@@ -457,6 +1032,74 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  role?: T;
+  slug?: T;
+  path?: T;
+  layout?: T;
+  legacyContent?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        focusPhrase?: T;
+        secondaryPhrases?: T;
+        pillar?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        ogType?: T;
+        ogSiteName?: T;
+        ogImage?: T;
+        ogImages?:
+          | T
+          | {
+              image?: T;
+              alt?: T;
+              id?: T;
+            };
+        twitterCard?: T;
+        twitterTitle?: T;
+        twitterDescription?: T;
+        twitterImage?: T;
+        twitterImageAlt?: T;
+        breadcrumbTitle?: T;
+        canonicalUrl?: T;
+        robotsIndex?: T;
+        robotsFollow?: T;
+        inSitemap?: T;
+        proposal?: T;
+      };
+  pageSchema?:
+    | T
+    | {
+        type?: T;
+        name?: T;
+        itemType?: T;
+        ratingValue?: T;
+        bestRating?: T;
+        worstRating?: T;
+        ratingCount?: T;
+        reviewCount?: T;
+        ratingsVisible?: T;
+        ratingSource?: T;
+      };
+  seoScore?: T;
+  lastEditor?: T;
+  publishedAt?: T;
+  usedForms?: T;
+  editRev?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
@@ -475,9 +1118,48 @@ export interface PostsSelect<T extends boolean = true> {
     | {
         metaTitle?: T;
         metaDescription?: T;
+        keywords?: T;
+        focusPhrase?: T;
+        secondaryPhrases?: T;
+        pillar?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        ogType?: T;
+        ogSiteName?: T;
         ogImage?: T;
-        noindex?: T;
+        ogImages?:
+          | T
+          | {
+              image?: T;
+              alt?: T;
+              id?: T;
+            };
+        twitterCard?: T;
+        twitterTitle?: T;
+        twitterDescription?: T;
+        twitterImage?: T;
+        twitterImageAlt?: T;
+        breadcrumbTitle?: T;
         canonicalUrl?: T;
+        robotsIndex?: T;
+        robotsFollow?: T;
+        inSitemap?: T;
+        noindex?: T;
+        proposal?: T;
+      };
+  pageSchema?:
+    | T
+    | {
+        type?: T;
+        name?: T;
+        itemType?: T;
+        ratingValue?: T;
+        bestRating?: T;
+        worstRating?: T;
+        ratingCount?: T;
+        reviewCount?: T;
+        ratingsVisible?: T;
+        ratingSource?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -553,9 +1235,11 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface SeoSuggestionsSelect<T extends boolean = true> {
   post?: T;
+  page?: T;
   proposedMetaTitle?: T;
   proposedMetaDescription?: T;
   proposedNoindex?: T;
+  proposedFollow?: T;
   proposedCanonicalUrl?: T;
   note?: T;
   status?: T;
@@ -573,6 +1257,194 @@ export interface RedirectsSelect<T extends boolean = true> {
   from?: T;
   to?: T;
   type?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus_select".
+ */
+export interface MenusSelect<T extends boolean = true> {
+  name?: T;
+  items?:
+    | T
+    | {
+        type?: T;
+        label?: T;
+        url?: T;
+        page?: T;
+        cmsPage?: T;
+        post?: T;
+        category?: T;
+        titleAttr?: T;
+        cssClasses?: T;
+        rel?: T;
+        newTab?: T;
+        description?: T;
+        submenu?:
+          | T
+          | {
+              type?: T;
+              label?: T;
+              url?: T;
+              page?: T;
+              cmsPage?: T;
+              post?: T;
+              category?: T;
+              titleAttr?: T;
+              cssClasses?: T;
+              rel?: T;
+              newTab?: T;
+              description?: T;
+              nested?:
+                | T
+                | {
+                    type?: T;
+                    label?: T;
+                    url?: T;
+                    page?: T;
+                    cmsPage?: T;
+                    post?: T;
+                    category?: T;
+                    titleAttr?: T;
+                    cssClasses?: T;
+                    rel?: T;
+                    newTab?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
+  locations?: T;
+  autoAddCategories?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms_select".
+ */
+export interface FormsSelect<T extends boolean = true> {
+  name?: T;
+  fields?:
+    | T
+    | {
+        type?: T;
+        label?: T;
+        key?: T;
+        required?: T;
+        width?: T;
+        sensitive?: T;
+        helpText?: T;
+        placeholder?: T;
+        defaultValue?: T;
+        choices?:
+          | T
+          | {
+              label?: T;
+              value?: T;
+              id?: T;
+            };
+        minLength?: T;
+        maxLength?: T;
+        min?: T;
+        max?: T;
+        consentText?: T;
+        fileKinds?: T;
+        maxFileMb?: T;
+        maxFiles?: T;
+        hiddenSource?: T;
+        paramName?: T;
+        showLogic?: T;
+        rules?:
+          | T
+          | {
+              field?: T;
+              operator?: T;
+              value?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  notification?:
+    | T
+    | {
+        enabled?: T;
+        recipients?: T;
+        cc?: T;
+        bcc?: T;
+        subject?: T;
+        body?: T;
+        routeField?: T;
+        routes?:
+          | T
+          | {
+              match?: T;
+              inbox?: T;
+              id?: T;
+            };
+      };
+  acknowledgement?:
+    | T
+    | {
+        enabled?: T;
+        emailField?: T;
+        subject?: T;
+        body?: T;
+        signature?: T;
+      };
+  messages?:
+    | T
+    | {
+        success?: T;
+        error?: T;
+        required?: T;
+        unavailable?: T;
+      };
+  afterSubmit?:
+    | T
+    | {
+        mode?: T;
+        redirectPath?: T;
+      };
+  formType?: T;
+  captcha?: T;
+  newsletter?:
+    | T
+    | {
+        list?: T;
+        consentVersion?: T;
+        confirmSubject?: T;
+        confirmBody?: T;
+        welcomeEnabled?: T;
+        welcomeSubject?: T;
+        welcomeBody?: T;
+      };
+  retentionDays?: T;
+  internalNotes?: T;
+  status?: T;
+  template?: T;
+  slug?: T;
+  uid?: T;
+  version?: T;
+  submissionCount?: T;
+  lastSubmissionAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-templates_select".
+ */
+export interface PageTemplatesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  kind?: T;
+  content?: T;
+  rootProps?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -648,27 +1520,261 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Site title, logo, colours, contact email, language and date/time formats.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
   id: number;
   /**
-   * Shown everywhere: website header and footer, sign-in screens, emails, authenticator apps.
+   * Shown on the website, sign-in screens, emails and the top of the admin menu.
    */
   siteName: string;
   /**
-   * Its colours become the site’s colour set (choose below). Saved as WebP automatically.
+   * In a few words, explain what this site is about. Shown on the sign-in screen and in the website footer.
+   */
+  tagline?: string | null;
+  /**
+   * Replies to emails sent by the site (verification codes, invitations) go to this address.
+   */
+  adminEmail?: string | null;
+  /**
+   * Pre-selected role when the Super Admin invites someone (can be changed per invitation).
+   */
+  defaultRole: 'author' | 'editor' | 'seo_helper' | 'admin';
+  /**
+   * Shown on the sign-in, register and forgot-password screens, at the top of the admin menu and in the website header. Its colours can theme the whole site (below). Saved as WebP automatically.
    */
   logo?: (number | null) | Media;
+  /**
+   * Browser-tab icon. Square, at least 512 × 512 px. If empty, the logo is used.
+   */
+  siteIcon?: (number | null) | Media;
   colorMode: 'logo' | 'default';
-  tagline?: string | null;
-  defaultMetaDescription?: string | null;
+  /**
+   * Language of the website (used by browsers, screen readers and search engines).
+   */
+  language: 'en-IN' | 'en-US' | 'en-GB' | 'hi-IN';
+  /**
+   * Dates on the website are shown in this time zone.
+   */
+  timezone:
+    | 'Asia/Kolkata'
+    | 'UTC'
+    | 'Asia/Dubai'
+    | 'Asia/Kathmandu'
+    | 'Asia/Dhaka'
+    | 'Asia/Singapore'
+    | 'Asia/Tokyo'
+    | 'Australia/Sydney'
+    | 'Europe/London'
+    | 'Europe/Berlin'
+    | 'America/New_York'
+    | 'America/Chicago'
+    | 'America/Los_Angeles';
+  /**
+   * How post dates appear on the website.
+   */
+  dateFormat: 'long-in' | 'long' | 'iso' | 'us' | 'eu' | 'dot';
+  timeFormat: '12' | '12u' | '24';
+  weekStartsOn: '0' | '1' | '2' | '3' | '4' | '5' | '6';
   /**
    * How /blog and category pages list posts. Both modes use real ?page=N links, so they work without JavaScript and for search engines. Takes effect immediately.
    */
   listingMode: 'pagination' | 'load-more';
   postsPerPage: number;
+  /**
+   * Default description for search results and social shares.
+   */
+  defaultMetaDescription?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Who form emails come from and where they go. SMTP credentials are read from environment variables, never stored here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-email-settings".
+ */
+export interface FormEmailSetting {
+  id: number;
+  /**
+   * Defaults to the site title.
+   */
+  senderName?: string | null;
+  /**
+   * Must be the SMTP account or an alias it is allowed to send as (MAIL_FROM / FORMS_VERIFIED_SENDERS in .env).
+   */
+  senderAddress?: string | null;
+  /**
+   * Used when a form has no recipients of its own.
+   */
+  defaultRecipient?: string | null;
+  /**
+   * Forms can route a notification to one of these by key (e.g. wholesale → sales@…). Visitors never supply addresses.
+   */
+  inboxes?:
+    | {
+        key: string;
+        label?: string | null;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 0 = keep until deleted. Older entries and their files are removed by the mail worker.
+   */
+  retentionDays?: number | null;
+  ackPerAddressPerHour?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Site verification and optional IndexNow notifications.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-settings".
+ */
+export interface SeoSetting {
+  id: number;
+  /**
+   * Used by every page and post set to “Inherit”. Local, preview and staging hosts are always noindex regardless.
+   */
+  defaults?: {
+    indexing?: ('index' | 'noindex') | null;
+    following?: ('follow' | 'nofollow') | null;
+    twitterCard?: ('summary' | 'summary_large_image') | null;
+    twitterSite?: string | null;
+    /**
+     * Used when a page has no image of its own.
+     */
+    shareImage?: (number | null) | Media;
+  };
+  /**
+   * Only the content value of the google-site-verification meta tag. It is added to the Home page head. It does not give this site access to Search Console data.
+   */
+  googleVerification?: string | null;
+  /**
+   * Optional. Tells participating search engines (not Google) when a published page is added, changed or removed. Off by default, and never sent from localhost, staging or noindex sites.
+   */
+  indexNow?: {
+    enabled?: boolean | null;
+    endpoint?:
+      ('https://api.indexnow.org/indexnow' | 'https://www.bing.com/indexnow' | 'https://yandex.com/indexnow') | null;
+    /**
+     * Served at /<key>.txt so search engines can verify this host.
+     */
+    key?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Measurement and site-verification IDs. Tracking is always off on localhost, staging, previews, the admin and sign-in pages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-settings".
+ */
+export interface AnalyticsSetting {
+  id: number;
+  ga4?: {
+    /**
+     * “Managed in GTM” suppresses the direct tag so nothing is counted twice; configure the tag inside your GTM container.
+     */
+    mode?: ('off' | 'direct' | 'gtm') | null;
+    /**
+     * Admin → Data streams → Web → Measurement ID. Used by the tag.
+     */
+    measurementId?: string | null;
+    /**
+     * Admin → Property details. Used only for reports (Data API), never on the page.
+     */
+    propertyId?: string | null;
+    /**
+     * Filled in by “Test connection”. Three separate facts: an ID is saved, the tag is configured on the live page, and report access works.
+     */
+    status?: {
+      tagDetectedAt?: string | null;
+      reportAccessAt?: string | null;
+      lastTestAt?: string | null;
+      lastError?: string | null;
+    };
+  };
+  gtm?: {
+    /**
+     * Loaded only after the visitor consents. Use the custom event “page_view” as the GA4 trigger and switch off GTM’s History Change trigger to avoid double page views.
+     */
+    containerId?: string | null;
+    /**
+     * Filled in by “Test connection”. Three separate facts: an ID is saved, the tag is configured on the live page, and report access works.
+     */
+    status?: {
+      tagDetectedAt?: string | null;
+      reportAccessAt?: string | null;
+      lastTestAt?: string | null;
+      lastError?: string | null;
+    };
+  };
+  meta?: {
+    /**
+     * “Managed in GTM” suppresses the direct tag so nothing is counted twice; configure the tag inside your GTM container.
+     */
+    mode?: ('off' | 'direct' | 'gtm') | null;
+    pixelId?: string | null;
+    /**
+     * Filled in by “Test connection”. Three separate facts: an ID is saved, the tag is configured on the live page, and report access works.
+     */
+    status?: {
+      tagDetectedAt?: string | null;
+      reportAccessAt?: string | null;
+      lastTestAt?: string | null;
+      lastError?: string | null;
+    };
+  };
+  bingVerification?: string | null;
+  /**
+   * Analytics and advertising consent are asked separately. Nothing loads until the visitor agrees; visitors can change their choice from the footer link at any time.
+   */
+  consent?: {
+    message?: string | null;
+    privacyUrl?: string | null;
+  };
+  perf?: {
+    schedule?: ('off' | 'weekly') | null;
+  };
+  /**
+   * Owner only. SEO Helpers and Editors always get read-only reports.
+   */
+  authorisedAdmins?: (number | User)[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Claude suggestions for pages, posts, forms, SEO, media and analytics. Suggestions are never applied without a preview, and can be undone.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-settings".
+ */
+export interface AiSetting {
+  id: number;
+  /**
+   * Requires ANTHROPIC_API_KEY in the server environment. Nothing is sent to Anthropic while this is off.
+   */
+  enabled?: boolean | null;
+  model?: ('claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5') | null;
+  effort?: ('low' | 'medium' | 'high') | null;
+  /**
+   * Requests are refused once this month’s spend (plus requests in progress) would exceed it.
+   */
+  monthlyBudgetUsd: number;
+  perUserDaily: number;
+  perUserPerMinute: number;
+  features?: ('seo_meta' | 'post_excerpt' | 'page_outline' | 'form_copy' | 'media_alt' | 'analytics_summary')[] | null;
+  /**
+   * People can only apply a suggestion to content they are already allowed to edit.
+   */
+  roles?: ('owner' | 'admin' | 'editor' | 'author' | 'seo_helper')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -678,12 +1784,149 @@ export interface SiteSetting {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
-  logo?: T;
-  colorMode?: T;
   tagline?: T;
-  defaultMetaDescription?: T;
+  adminEmail?: T;
+  defaultRole?: T;
+  logo?: T;
+  siteIcon?: T;
+  colorMode?: T;
+  language?: T;
+  timezone?: T;
+  dateFormat?: T;
+  timeFormat?: T;
+  weekStartsOn?: T;
   listingMode?: T;
   postsPerPage?: T;
+  defaultMetaDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-email-settings_select".
+ */
+export interface FormEmailSettingsSelect<T extends boolean = true> {
+  senderName?: T;
+  senderAddress?: T;
+  defaultRecipient?: T;
+  inboxes?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        email?: T;
+        id?: T;
+      };
+  retentionDays?: T;
+  ackPerAddressPerHour?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-settings_select".
+ */
+export interface SeoSettingsSelect<T extends boolean = true> {
+  defaults?:
+    | T
+    | {
+        indexing?: T;
+        following?: T;
+        twitterCard?: T;
+        twitterSite?: T;
+        shareImage?: T;
+      };
+  googleVerification?: T;
+  indexNow?:
+    | T
+    | {
+        enabled?: T;
+        endpoint?: T;
+        key?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-settings_select".
+ */
+export interface AnalyticsSettingsSelect<T extends boolean = true> {
+  ga4?:
+    | T
+    | {
+        mode?: T;
+        measurementId?: T;
+        propertyId?: T;
+        status?:
+          | T
+          | {
+              tagDetectedAt?: T;
+              reportAccessAt?: T;
+              lastTestAt?: T;
+              lastError?: T;
+            };
+      };
+  gtm?:
+    | T
+    | {
+        containerId?: T;
+        status?:
+          | T
+          | {
+              tagDetectedAt?: T;
+              reportAccessAt?: T;
+              lastTestAt?: T;
+              lastError?: T;
+            };
+      };
+  meta?:
+    | T
+    | {
+        mode?: T;
+        pixelId?: T;
+        status?:
+          | T
+          | {
+              tagDetectedAt?: T;
+              reportAccessAt?: T;
+              lastTestAt?: T;
+              lastError?: T;
+            };
+      };
+  bingVerification?: T;
+  consent?:
+    | T
+    | {
+        message?: T;
+        privacyUrl?: T;
+      };
+  perf?:
+    | T
+    | {
+        schedule?: T;
+      };
+  authorisedAdmins?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-settings_select".
+ */
+export interface AiSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  model?: T;
+  effort?: T;
+  monthlyBudgetUsd?: T;
+  perUserDaily?: T;
+  perUserPerMinute?: T;
+  features?: T;
+  roles?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -697,6 +1940,20 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FormEmbedBlock".
+ */
+export interface FormEmbedBlock {
+  /**
+   * Published forms only. Manage forms in Forms → All forms.
+   */
+  form: number | Form;
+  heading?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'formEmbed';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

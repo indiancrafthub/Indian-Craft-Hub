@@ -1,4 +1,4 @@
-﻿# Indian Craft Hub: blog + CMS
+# Indian Craft Hub: blog + CMS
 
 Payload CMS 3 + Next.js App Router + PostgreSQL + Tailwind CSS, in one app. The requirements are in [SPEC.md](SPEC.md).
 
@@ -63,27 +63,21 @@ While developing, use `pnpm dev` instead of `pnpm start`.
 
 ## Registering the Super Admin (first run only)
 
-Until the Super Admin exists, the site opens on the **Register** screen (<http://localhost:3000/auth>). Registration needs a one-time **setup key** that only someone with access to this computer can generate, so a stranger can't claim the account. Payload's own sign-up, login and user-creation endpoints are blocked.
+Until the Super Admin exists, the site opens on the **Register** screen (<http://localhost:3000/auth>). No setup key is needed: on a fresh install, **the first person to register becomes the Super Admin**. So set it up yourself right after installing, before sharing the address.
 
-```powershell
-pnpm auth:owner-setup
-```
+1. Open <http://localhost:3000/auth>. Enter your business name, your full name, email, mobile number (with country code) and a password twice: **at least 6 characters** with one capital letter, one small letter, one number and one special character. The form ticks each rule off as you type and names anything missing.
+2. Enter the 6-digit code emailed to you (locally it lands in Mailpit at <http://localhost:8025>). Codes expire after 5 minutes.
+3. Set up two-step sign-in (passkey or authenticator app) and save your recovery codes.
 
-It prints a setup key and a link like `http://localhost:3000/auth/register#t=â€¦` that fills the key in for you. The key is valid for **30 minutes**, works **once**, and running the command again cancels the previous key. Then:
+After that, registration closes: <http://localhost:3000/auth> shows only **Sign in** and **Forgot password**. Messages such as “Password does not match” or “You are not registered” appear as toasts at the top right.
 
-1. Open the link (or <http://localhost:3000/auth/register> and paste the key). Enter your business name, your full name, email, mobile number (edit the country code if you are not in India) and a password of **at least 15 characters** twice. Pasting from a password manager is fine.
-2. A 6-digit code is emailed to you. Locally it lands in Mailpit (<http://localhost:8025>). Enter it on the next screen. Codes expire after 5 minutes. You can request a new one after 60 seconds, and fix a mistyped email on the same screen.
-3. Set up two-step verification: a **passkey** (fingerprint, face or security key) or an **authenticator app** (scan the QR code).
-4. Save the 10 **recovery codes** shown once. Each works once if you lose your phone or passkey.
-5. You land on the dashboard.
-
-After that, registration closes: <http://localhost:3000/auth> shows only **Sign in** and **Forgot password**. Messages such as â€œPassword does not matchâ€ or â€œYou are not registeredâ€ appear as toasts at the top of the screen.
+`pnpm auth:owner-setup` still exists for recovery: it prints a one-time key and link (valid 30 minutes) if you ever need to restart an unfinished owner sign-up.
 
 If you stop part-way, the unfinished sign-up stays powerless and expires: unverified sign-ups after 24 hours, and verified-but-no-MFA accounts after 24 hours. To start over sooner, run `pnpm auth:owner-setup --restart`. Once an owner exists the command refuses to run.
 
 ## Staff and roles
 
-Only the **Super Admin** gives access. They invite people from **Account â†’ Team & access** (link in the admin sidebar, or <http://localhost:3000/auth/staff>). There is no public registration. An invitation is for one email address and one role, expires after 72 hours, and works once. The invited person sets a password, verifies their email and sets up MFA, exactly like the owner.
+Only the **Super Admin** gives access. They invite people from **Account → Team & access** (link in the admin sidebar, or <http://localhost:3000/auth/staff>). There is no public registration. An invitation is for one email address and one role, expires after 72 hours, and works once. The invited person sets a password, verifies their email and sets up MFA, exactly like the owner.
 
 | Role | Can do |
 |---|---|
@@ -129,14 +123,14 @@ Send from a domain you control, with SPF and DKIM set up as your provider explai
 
 ## First post
 
-1. In the admin go to **Posts â†’ Create new**. Fill in the title, an excerpt and the content, and pick a category in the sidebar.
+1. In the admin go to **Posts → Create new**. Fill in the title, an excerpt and the content, and pick a category in the sidebar.
 2. **Save draft** keeps it private (it won't appear on the site or in the sitemap). **Publish** (Editors and above) makes it live at `/blog/<slug>`.
 3. Changing the slug of a published post automatically adds a permanent redirect from the old URL (see **Redirects**).
 4. Under **SEO**, Editors can tick **noindex** (hides the post from search engines and the sitemap) or set a **canonical URL**.
 
 ## Listing mode
 
-Go to **Admin â†’ Globals â†’ Site Settings â†’ Listing mode**. Choose either **Numbered pagination** or a **Load more button**. Both use real `?page=N` links, so they work without JavaScript. The change takes effect immediately (no rebuild). **Posts per page** is set there too.
+Go to **Admin → Globals → Site Settings → Listing mode**. Choose either **Numbered pagination** or a **Load more button**. Both use real `?page=N` links, so they work without JavaScript. The change takes effect immediately (no rebuild). **Posts per page** is set there too.
 
 ## Scripts
 
@@ -144,7 +138,7 @@ Go to **Admin â†’ Globals â†’ Site Settings â†’ Listing mode**. C
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Develop / production build / production server |
 | `pnpm mailpit` | Local SMTP catcher + inbox UI on <http://localhost:8025> |
-| `pnpm auth:owner-setup [--restart]` | One-time owner setup link (first run only) |
+| `pnpm auth:owner-setup [--restart]` | Optional one-time owner key (recovery / restarting an unfinished sign-up) |
 | `pnpm auth:owner-recovery --email <email>` | Reset a locked-out owner's MFA (local only) |
 | `pnpm auth:cleanup` | Expire abandoned sign-ups now (also runs automatically) |
 | `pnpm test:auth` | End-to-end security tests (fresh install, server + Mailpit running) |
@@ -190,3 +184,7 @@ It creates test accounts on `@example.test`, runs about 200 checks over HTTP, an
 | `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` `SMTP_USER` `SMTP_PASS` `MAIL_FROM` | Outgoing email (Mailpit by default) |
 
 `.env` is gitignored. Never commit it. Changing `AUTH_SECRET` invalidates outstanding codes and recovery codes; changing `MFA_ENCRYPTION_KEY` breaks existing authenticator apps (owners would need `auth:owner-recovery`).
+
+## Analytics, speed and AI
+
+See [docs/owner-guide-analytics-speed-ai.md](docs/owner-guide-analytics-speed-ai.md) for tracking (GA4, GTM, Meta Pixel, consent), Search Console / GA4 reports, speed tests and the AI assistant. Contributor rules for performance and privacy: [CONTRIBUTING.md](CONTRIBUTING.md).

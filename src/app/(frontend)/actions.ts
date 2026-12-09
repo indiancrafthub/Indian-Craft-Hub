@@ -12,5 +12,5 @@ export async function loadMorePosts(
   const safePage = Number.isInteger(page) && page > 0 && page < 100000 ? page : 1
   const settings = await getSiteSettings()
   const result = await getPublishedPosts(safePage, settings.postsPerPage || 6, categoryId)
-  return { cards: result.docs.map(toCardData), hasNextPage: result.hasNextPage, page: result.page }
+  return { cards: result.docs.map((p) => toCardData(p, settings)), hasNextPage: result.hasNextPage, page: result.page }
 }

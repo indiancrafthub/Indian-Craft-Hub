@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: brand.name || 'Welcome', template: brand.name ? `%s | ${brand.name}` : '%s' },
     robots: { index: false, follow: false },
-    icons: brand.logoUrl ? { icon: brand.logoUrl } : undefined,
+    icons: brand.iconUrl ? { icon: brand.iconUrl } : undefined,
   }
 }
 
@@ -22,7 +22,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   await connection()
   const brand = await getBrand()
   return (
-    <html lang="en-IN">
+    <html lang={brand.language}>
       <head>{brand.css ? <style id="brand-theme" dangerouslySetInnerHTML={{ __html: brand.css }} /> : null}</head>
       <body className="auth-root min-h-screen bg-stone-50 font-display text-stone-800 antialiased">
         <BrandProvider value={{ name: brand.name, tagline: brand.tagline, logoUrl: brand.logoUrl }}>{children}</BrandProvider>

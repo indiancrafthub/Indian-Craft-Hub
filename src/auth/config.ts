@@ -19,7 +19,7 @@ export const AUTH = {
   otpFailuresPerIpPerHour: 50,
 
   // Passwords and login
-  passwordMinLength: 15,
+  passwordMinLength: 6,
   passwordMaxLength: 128,
   loginFailuresPerAccountPer15m: 10,
   loginFailuresPerIpPer15m: 50,

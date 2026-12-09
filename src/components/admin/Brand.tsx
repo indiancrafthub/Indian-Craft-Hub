@@ -40,13 +40,13 @@ export async function BrandLogo() {
   )
 }
 
-/** Brand colours for the admin's primary buttons and focus rings. */
+/** Brand colours for the admin theme (app/(payload)/custom.scss reads these variables). */
 export async function BrandStyle() {
   const brand = await getBrand()
-  const s = shades((brand.palette ?? DEFAULT_PALETTE).primary)
-  const css = `:root{--brand-500:${s[500]};--brand-600:${s[600]};--brand-700:${s[700]}}
-.btn--style-primary{background-color:var(--brand-600)!important;color:#fff!important}
-.btn--style-primary:hover:not(:disabled){background-color:var(--brand-700)!important}
-.nav__link.active,.nav__link:focus-visible{box-shadow:inset 3px 0 0 var(--brand-500)}`
+  const pal = brand.palette ?? DEFAULT_PALETTE
+  const p = shades(pal.primary)
+  const s2 = shades(pal.secondary)
+  const a = shades(pal.accent)
+  const css = `:root{${[50, 100, 200, 300, 400, 500, 600, 700].map((k) => `--brand-${k}:${p[k]}`).join(';')};--brand2-500:${s2[500]};--brand2-600:${s2[600]};--brand3-500:${a[500]};--brand3-600:${a[600]}}`
   return <style dangerouslySetInnerHTML={{ __html: css }} />
 }

@@ -77,6 +77,9 @@ const handlers: Record<string, Handler> = {
   'staff-list': (ctx) => staff.listStaff(ctx),
   'invite-create': staff.createInvitation,
   'invite-revoke': staff.revokeInvitation,
+  'user-create-start': staff.createUserStart,
+  'user-create-resend': staff.createUserResend,
+  'user-create-verify': staff.createUserVerify,
   'role-change': staff.changeRole,
   'user-disable': staff.setDisabled,
 }

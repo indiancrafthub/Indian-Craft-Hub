@@ -1,8 +1,10 @@
 import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 
 import { fieldPublisher, hasRole, isStaff, ownAnd, PUBLISHERS, staffUser } from '../auth/roles'
+import { auditIndexingChange, pageSchemaGroup, seoGroup } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { capturePublishedSlug, createSlugRedirect } from '../hooks/postSlugRedirect'
+import { invalidateAll } from '../site-pages/revalidate'
 
 const REVIEW_OPTIONS = [
   { label: 'Draft', value: 'draft' },
@@ -12,6 +14,7 @@ const REVIEW_OPTIONS = [
 ]
 
 /** Authors may write SEO title/description on their drafts; only publishers touch indexing controls. */
+const postSeoWriters: FieldAccess = ({ req }) => hasRole(req, ...PUBLISHERS, 'author', 'seo_helper')
 const contentWriters: FieldAccess = ({ req }) => hasRole(req, ...PUBLISHERS, 'author')
 
 /**
@@ -74,7 +77,15 @@ export const Posts: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [createSlugRedirect],
+    afterChange: [
+      auditIndexingChange('posts'),
+      createSlugRedirect,
+      // "Latest posts" blocks on cached pages: refresh when a post goes live, changes or is unpublished.
+      ({ doc, previousDoc }) => {
+        if (doc._status === 'published' || previousDoc?._status === 'published') invalidateAll()
+        return doc
+      },
+    ],
   },
   fields: [
     { name: 'title', type: 'text', required: true },
@@ -121,46 +132,9 @@ export const Posts: CollectionConfig = {
       admin: { position: 'sidebar' },
       defaultValue: ({ user }: { user?: { id?: number | string } | null }) => user?.id,
     },
-    {
-      name: 'seo',
-      label: 'SEO',
-      type: 'group',
-      fields: [
-        {
-          name: 'metaTitle',
-          type: 'text',
-          access: { create: contentWriters, update: contentWriters },
-          admin: { description: 'Defaults to the post title.' },
-        },
-        {
-          name: 'metaDescription',
-          type: 'textarea',
-          maxLength: 170,
-          access: { create: contentWriters, update: contentWriters },
-          admin: { description: 'Defaults to the excerpt. Aim for 120–160 characters.' },
-        },
-        {
-          name: 'ogImage',
-          type: 'upload',
-          relationTo: 'media',
-          access: { create: contentWriters, update: contentWriters },
-          admin: { description: 'Social sharing image. Defaults to the cover image.' },
-        },
-        {
-          name: 'noindex',
-          type: 'checkbox',
-          defaultValue: false,
-          access: { create: fieldPublisher, update: fieldPublisher },
-          admin: { description: 'Hide this post from search engines (also removes it from the sitemap). Editors only.' },
-        },
-        {
-          name: 'canonicalUrl',
-          type: 'text',
-          access: { create: fieldPublisher, update: fieldPublisher },
-          admin: { description: 'Optional canonical override: absolute URL or path starting with /. Editors only.' },
-          validate: (value: unknown) => !value || /^(https?:\/\/[^\s]+|\/[^\s]*)$/.test(String(value)) || 'Use an absolute URL or a path starting with /.',
-        },
-      ],
-    },
+    { name: 'aiTools', type: 'ui', admin: { components: { Field: { path: '/components/admin/ai/DocAi#DocAi', clientProps: { features: ['seo_meta', 'post_excerpt'] } } } } },
+    seoGroup({ writers: postSeoWriters, legacyNoindex: true }),
+    pageSchemaGroup(postSeoWriters),
+    { name: 'speed', type: 'ui', admin: { components: { Field: '/components/admin/analytics/DocSpeed#DocSpeed' } } },
   ],
 }

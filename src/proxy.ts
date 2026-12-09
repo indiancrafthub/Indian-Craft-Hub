@@ -23,7 +23,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ errors: [{ message: 'Not found' }] }, { status: 404 })
   }
   if (ADMIN_TO_LOGIN.test(pathname)) {
-    return NextResponse.redirect(new URL('/auth/login', request.url), 307)
+    return NextResponse.redirect(new URL('/auth', request.url), 307)
   }
   if (/^\/admin\/logout(\/|$)/.test(pathname)) {
     return NextResponse.redirect(new URL('/auth/logout', request.url), 307)
@@ -39,6 +39,15 @@ export function proxy(request: NextRequest) {
   }
 
   const res = NextResponse.next()
+  // Page Studio and draft previews: private, never cached, never indexed.
+  if (pathname.startsWith('/studio') || pathname.startsWith('/preview')) {
+    res.headers.set('Cache-Control', 'private, no-store')
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    res.headers.set('X-Frame-Options', 'SAMEORIGIN')
+    res.headers.set('Referrer-Policy', 'same-origin')
+    res.headers.set('X-Content-Type-Options', 'nosniff')
+    return res
+  }
   if (pathname.startsWith('/auth') || pathname.startsWith('/setup') || pathname.startsWith('/admin')) {
     res.headers.set('Cache-Control', 'no-store')
     res.headers.set('X-Frame-Options', 'DENY')
@@ -49,5 +58,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/admin/:path*', '/admin', '/auth/:path*', '/setup'],
+  matcher: ['/api/:path*', '/admin/:path*', '/admin', '/auth/:path*', '/setup', '/studio/:path*', '/preview/:path*'],
 }

@@ -11,9 +11,9 @@ import { findUserById } from './users'
  */
 export async function requireAdminSession() {
   const session = await getSession(await headers())
-  if (!session) redirect('/auth/login')
+  if (!session) redirect('/auth')
   if (session.stage === 'enrol') redirect('/auth/mfa/setup')
   if (session.stage === 'mfa') redirect('/auth/mfa')
   const user = await findUserById(session.user_id)
-  if (!user || user.status !== 'active') redirect('/auth/login')
+  if (!user || user.status !== 'active') redirect('/auth')
 }

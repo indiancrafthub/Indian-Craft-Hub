@@ -17,6 +17,9 @@ next-env.d.ts
 # uploaded media (stored on disk by Payload)
 /media
 
+# form attachments (private, never served directly)
+/private-uploads
+
 # logs / misc
 npm-debug.log*
 pnpm-debug.log*

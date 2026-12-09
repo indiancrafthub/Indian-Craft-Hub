@@ -38,7 +38,9 @@ export async function listStaff(ctx: Ctx) {
       WHERE i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
       ORDER BY i.created_at DESC`,
   )
-  return { me: { id: user.id, role: user.role }, assignable: ASSIGNABLE_ROLES[user.role], users, invites }
+  const { getBrand } = await import('@/lib/brand')
+  const defaultRole = (await getBrand()).defaultRole
+  return { me: { id: user.id, role: user.role }, assignable: ASSIGNABLE_ROLES[user.role], defaultRole, users, invites }
 }
 
 export async function createInvitation(ctx: Ctx, body: Record<string, unknown>) {
@@ -146,4 +148,101 @@ export async function setDisabled(ctx: Ctx, body: Record<string, unknown>) {
   await revokeAllForUser(target.id, disable ? 'disabled' : 'enabled')
   await audit({ event: disable ? 'user.disabled' : 'user.enabled', outcome: 'success', actorId: user.id, subjectUserId: target.id, email: target.email, ...ctx.info })
   return { ok: true }
+}
+
+/* ---------------- Create user directly (Super Admin): details + password, then an email code ---------------- */
+
+const CREATE_TTL_MS = 30 * 60 * 1000
+
+/**
+ * Step 1: the Super Admin enters the person's details, role and a password that meets the rules.
+ * A 6-digit code is emailed to the new address; nothing is created until it is confirmed (step 2),
+ * so the email address is proven to belong to that person.
+ */
+export async function createUserStart(ctx: Ctx, body: Record<string, unknown>) {
+  const { session, user } = await requireManager(ctx)
+  requireRecentReauth(session)
+  const { validEmail, validName } = await import('./registration')
+  const { normaliseMobile } = await import('./phone')
+  const { assertStrongPassword, hashPassword } = await import('./password')
+  const { issueChallenge } = await import('./otp')
+
+  const fullName = validName(body.fullName)
+  const email = validEmail(body.email)
+  const mobile = normaliseMobile(body.countryCode, body.mobile)
+  if (!isRole(body.role) || !ASSIGNABLE_ROLES[user.role].includes(body.role)) {
+    throw new AuthError('Choose a valid role.', 403, 'role_not_allowed')
+  }
+  const role = body.role
+  const password = await assertStrongPassword(body.password, [fullName, email, email.split('@')[0]])
+  if (await findUserByEmail(email)) throw new AuthError('Someone with that email already has an account.', 409, 'email_taken')
+  await enforce('invite_user', String(user.id), 20, 3_600_000, 'Too many new users in a short time. Try again later.')
+  await recordEvent('invite_user', String(user.id))
+
+  // An internal, short-lived invitation records who created the account and which role it gets.
+  await q(`UPDATE ich_auth_invitations SET revoked_at = now() WHERE lower(email) = lower($1) AND accepted_at IS NULL AND revoked_at IS NULL`, [email])
+  const { rows: inv } = await q<{ id: string }>(
+    `INSERT INTO ich_auth_invitations (email, role, token_hash, invited_by, expires_at)
+     VALUES ($1, $2, $3, $4, now() + ($5::bigint * interval '1 millisecond')) RETURNING id`,
+    [email, role, sha256(randomToken()), user.id, CREATE_TTL_MS],
+  )
+  const { rows } = await q<{ id: string }>(
+    `INSERT INTO ich_auth_registrations
+       (purpose, invitation_id, full_name, email, mobile_e164, password_hash, role, token_hash, expires_at, ip)
+     VALUES ('invite', $1, $2, $3, $4, $5, $6, $7, now() + ($8::bigint * interval '1 millisecond'), $9) RETURNING id`,
+    [inv[0].id, fullName, email, mobile, await hashPassword(password), role, sha256(randomToken()), CREATE_TTL_MS, ctx.info.ip],
+  )
+  const registrationId = rows[0].id
+  await audit({ event: 'user.create_started', outcome: 'info', actorId: user.id, email, ...ctx.info, details: { role } })
+  const sent = await issueChallenge({ purpose: 'registration_email', subject: { registrationId }, email, info: ctx.info })
+  return { registrationId, email, ...sent }
+}
+
+async function pendingCreate(registrationId: unknown, ownerId: number) {
+  const { rows } = await q<{ id: string; invitation_id: string; full_name: string; email: string; mobile_e164: string; password_hash: string; role: Role }>(
+    `SELECT r.id, r.invitation_id, r.full_name, r.email, r.mobile_e164, r.password_hash, r.role
+       FROM ich_auth_registrations r JOIN ich_auth_invitations i ON i.id = r.invitation_id
+      WHERE r.id = $1::uuid AND r.status = 'pending_email' AND r.expires_at > now() AND i.invited_by = $2`,
+    [String(registrationId ?? '00000000-0000-0000-0000-000000000000'), ownerId],
+  )
+  if (!rows[0]) throw new AuthError('This sign-up has expired. Start again.', 410, 'create_expired')
+  return rows[0]
+}
+
+export async function createUserResend(ctx: Ctx, body: Record<string, unknown>) {
+  const { user } = await requireManager(ctx)
+  const reg = await pendingCreate(body.registrationId, user.id)
+  const { issueChallenge } = await import('./otp')
+  return issueChallenge({ purpose: 'registration_email', subject: { registrationId: reg.id }, email: reg.email, info: ctx.info })
+}
+
+/** Step 2: the code from the new person's inbox. Creates the account; they set up two-step sign-in at first sign-in. */
+export async function createUserVerify(ctx: Ctx, body: Record<string, unknown>) {
+  const { user } = await requireManager(ctx)
+  const reg = await pendingCreate(body.registrationId, user.id)
+  const { verifyChallenge } = await import('./otp')
+  const { createStaffUser, deleteUser, setPasswordHash } = await import('./users')
+  await verifyChallenge({ purpose: 'registration_email', subject: { registrationId: reg.id }, email: reg.email, code: body.code, info: ctx.info })
+  if (await findUserByEmail(reg.email)) throw new AuthError('Someone with that email already has an account.', 409, 'email_taken')
+
+  const userId = await tx(async (db) => {
+    const { rows } = await db.query<{ role: Role }>(
+      `UPDATE ich_auth_invitations SET accepted_at = now()
+        WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING role`,
+      [reg.invitation_id],
+    )
+    if (!rows[0]) throw new AuthError('This sign-up has expired. Start again.', 410, 'create_expired')
+    const id = await createStaffUser({ name: reg.full_name, email: reg.email, mobile: reg.mobile_e164, role: rows[0].role })
+    try {
+      await setPasswordHash(id, reg.password_hash, db)
+      await db.query(`UPDATE ich_auth_invitations SET accepted_user_id = $2 WHERE id = $1`, [reg.invitation_id, id])
+    } catch (error) {
+      await deleteUser(id).catch(() => undefined)
+      throw error
+    }
+    return id
+  })
+  await q(`UPDATE ich_auth_registrations SET status = 'completed', user_id = $2, password_hash = '', updated_at = now() WHERE id = $1`, [reg.id, userId])
+  await audit({ event: 'user.created', outcome: 'success', actorId: user.id, subjectUserId: userId, email: reg.email, ...ctx.info, details: { role: reg.role } })
+  return { ok: true, userId, email: reg.email, role: reg.role }
 }

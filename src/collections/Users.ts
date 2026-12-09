@@ -20,9 +20,13 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'email', 'role', 'status'],
-    description: 'Staff accounts. Invite people and change roles at /auth/staff (owners and admins).',
+    defaultColumns: ['name', 'email', 'role', 'status', 'access'],
+    description: 'Team & access: everyone who can sign in to the dashboard.',
     group: 'Security',
+    components: {
+      // "Create user" (invitation) and pending invitations, above the table.
+      beforeListTable: ['/components/admin/UsersAdmin#UsersTeamPanel'],
+    },
   },
   auth: {
     disableLocalStrategy: true,
@@ -71,7 +75,11 @@ export const Users: CollectionConfig = {
       options: ROLES.map((value) => ({ value, label: ROLE_LABELS[value] })),
       saveToJWT: false,
       access: { create: fieldNobody, update: fieldNobody },
-      admin: { position: 'sidebar', description: 'Changed by owners/admins at /auth/staff (re-authentication required).' },
+      admin: {
+        position: 'sidebar',
+        description: 'Changed by the Super Admin from Security → Users (re-authentication required).',
+        components: { Cell: '/components/admin/UsersAdmin#RoleCell' },
+      },
     },
     {
       name: 'status',
@@ -80,7 +88,14 @@ export const Users: CollectionConfig = {
       defaultValue: 'pending_mfa',
       options: USER_STATUSES.map((value) => ({ value, label: value.replace('_', ' ') })),
       access: { create: fieldNobody, update: fieldNobody, read: ({ req }) => hasRole(req, 'owner', 'admin') || Boolean(staffUser(req)) },
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', components: { Cell: '/components/admin/UsersAdmin#StatusCell' } },
+    },
+    {
+      // List-only "Action" column: Active / Deactive toggle.
+      name: 'access',
+      label: 'Action',
+      type: 'ui',
+      admin: { components: { Cell: '/components/admin/UsersAdmin#AccessToggleCell' } },
     },
     {
       name: 'emailVerifiedAt',

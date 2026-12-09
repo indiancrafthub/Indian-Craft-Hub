@@ -17,6 +17,9 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Credit } from '@/components/Credit'
+import { missingPasswordRules, PASSWORD_RULES } from '@/lib/passwordRules'
+
 import { ApiError } from './api'
 import { useBrand } from './brand'
 
@@ -33,16 +36,18 @@ export const cx = (...c: Array<string | false | null | undefined>) => c.filter(B
 
 /* ------------------------------------------------------------------ layout */
 
-function BrandMark({ className = '' }: { className?: string }) {
+/** The uploaded logo at its own shape (wide logos stay wide), shown as-is: no card, shadow or padding. */
+function BrandLogo({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const { name, logoUrl } = useBrand()
-  if (logoUrl) {
-    return (
-      <span className={cx('inline-flex size-10 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-rose-500/20 ring-1 ring-black/5', className)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logoUrl} alt={name} className="size-full object-contain" />
-      </span>
-    )
-  }
+  if (!logoUrl) return null
+  const h = size === 'lg' ? 'h-14' : size === 'sm' ? 'h-8' : 'h-11'
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={logoUrl} alt={name || 'Logo'} className={cx(h, 'block w-auto max-w-[240px] object-contain', className)} />
+  )
+}
+
+function BrandMark({ className = '' }: { className?: string }) {
   return (
     <span className={cx('inline-flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 text-white shadow-lg shadow-rose-500/30', className)}>
       <Flower2 className="size-5" strokeWidth={2.2} />
@@ -64,7 +69,6 @@ export function AuthShell({
   steps,
   step,
   footer,
-  icon: Icon,
 }: {
   title: string
   subtitle?: React.ReactNode
@@ -76,9 +80,9 @@ export function AuthShell({
 }) {
   const brand = useBrand()
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid min-h-screen lg:h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:overflow-hidden">
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden bg-stone-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-stone-950 p-12 text-white lg:flex lg:h-screen lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-orange-500/40 blur-3xl animate-blob" />
         <div className="pointer-events-none absolute -bottom-32 right-[-6rem] size-[30rem] rounded-full bg-fuchsia-600/35 blur-3xl animate-blob-slow" />
         <div className="pointer-events-none absolute left-1/3 top-1/2 size-72 rounded-full bg-rose-500/30 blur-3xl animate-blob" />
@@ -87,10 +91,7 @@ export function AuthShell({
           style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '28px 28px' }}
         />
 
-        <Link href="/" className="relative flex items-center gap-3 animate-fade-in">
-          <BrandMark />
-          {brand.name ? <span className="text-lg font-semibold tracking-tight">{brand.name}</span> : null}
-        </Link>
+        <span />
 
         <div className="relative max-w-md">
           <h2 className="text-4xl font-bold leading-tight tracking-tight animate-fade-up">
@@ -118,26 +119,27 @@ export function AuthShell({
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/45">{brand.name ? `© ${new Date().getFullYear()} ${brand.name}` : ' '}</p>
+        <Credit className="relative text-xs text-white/45" linkClassName="font-medium text-white/70 transition hover:text-white" />
       </aside>
 
       {/* Form side */}
-      <main className="relative flex items-center justify-center overflow-hidden px-5 py-10 sm:px-10">
+      <main className="relative flex overflow-x-hidden px-5 py-10 sm:px-10 lg:h-screen lg:overflow-y-auto lg:overscroll-contain">
         <div className="pointer-events-none absolute -right-32 -top-32 size-96 rounded-full bg-orange-200/40 blur-3xl lg:hidden" />
-        <div className="relative w-full max-w-[440px]">
-          <Link href="/" className="mb-8 flex items-center gap-3 lg:hidden">
-            <BrandMark />
-            {brand.name ? <span className="text-lg font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
-          </Link>
+        <div className="relative m-auto w-full max-w-[440px]">
+          {brand.logoUrl ? (
+            <Link href="/" className="mb-6 flex justify-center animate-fade-in" aria-label={brand.name || 'Home'}>
+              <BrandLogo />
+            </Link>
+          ) : (
+            <Link href="/" className="mb-8 flex items-center gap-3 lg:hidden">
+              <BrandMark />
+              {brand.name ? <span className="text-lg font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
+            </Link>
+          )}
 
           {steps && step !== undefined ? <Stepper steps={steps} current={step} /> : null}
 
           <div className="animate-fade-up">
-            {Icon ? (
-              <span className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-50 to-rose-100 text-rose-600 ring-1 ring-rose-200/60 animate-float">
-                <Icon className="size-7" />
-              </span>
-            ) : null}
             <h1 className="text-3xl font-bold tracking-tight text-stone-900">{title}</h1>
             {subtitle ? <div className="mt-2 text-[15px] leading-relaxed text-stone-500">{subtitle}</div> : null}
           </div>
@@ -163,8 +165,14 @@ export function PanelShell({ title, subtitle, children, actions }: { title: stri
       <header className="relative border-b border-stone-200/70 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <Link href="/admin" className="flex items-center gap-3">
-            <BrandMark className="size-9" />
-            {brand.name ? <span className="font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
+            {brand.logoUrl ? (
+              <BrandLogo size="sm" />
+            ) : (
+              <>
+                <BrandMark className="size-9" />
+                {brand.name ? <span className="font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
+              </>
+            )}
           </Link>
           {actions}
         </div>
@@ -325,10 +333,9 @@ function strength(pw: string) {
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length
   const words = pw.trim().split(/[\s\-_.]+/).filter((w) => w.length >= 3).length
   if (len === 0) return 0
-  if (len < 10) return 1
-  if (len < 15) return 2
-  if (len >= 20 && (classes >= 3 || words >= 4)) return 4
-  return classes >= 2 || words >= 3 ? 4 : 3
+  if (len < 6) return 1
+  if (len >= 12 && (classes >= 4 || words >= 4)) return 4
+  return classes >= 3 || words >= 3 ? 3 : 2
 }
 const STRENGTH = [
   { label: '', bar: 'bg-stone-200' },
@@ -357,7 +364,8 @@ export function PasswordField({
   id?: string
 }) {
   const [show, setShow] = useState(false)
-  const s = strength(value)
+  // Not "Good" until every rule is met.
+  const s = Math.min(strength(value), missingPasswordRules(value).length ? 2 : 4)
   const len = [...value].length
   return (
     <div>
@@ -387,12 +395,35 @@ export function PasswordField({
             ))}
           </div>
           <div className="mt-1.5 flex items-center justify-between text-xs">
-            <span className={cx('flex items-center gap-1 transition-colors', len >= 15 ? 'text-emerald-600' : 'text-stone-500')}>
-              {len >= 15 ? <Check className="size-3.5 animate-pop" strokeWidth={3} /> : <span className="inline-block size-1.5 rounded-full bg-stone-300" />}
-              At least 15 characters ({len})
-            </span>
+            <span className="text-stone-500">Your password must have:</span>
             <span className="font-semibold text-stone-600">{STRENGTH[s].label}</span>
           </div>
+          <ul className="mt-2 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2" aria-live="polite">
+            {PASSWORD_RULES.map((r) => {
+              const ok = r.test(value)
+              return (
+                <li key={r.key} className={cx('flex items-center gap-1.5 transition-colors duration-300', ok ? 'text-emerald-600' : 'text-stone-500')}>
+                  <span
+                    className={cx(
+                      'flex size-4 shrink-0 items-center justify-center rounded-full transition-all duration-300',
+                      ok ? 'bg-emerald-500 text-white' : 'bg-stone-200 text-transparent',
+                    )}
+                  >
+                    {ok ? <Check className="size-3 animate-pop" strokeWidth={3.5} /> : null}
+                  </span>
+                  <span>
+                    {r.label}
+                    {r.key === 'length' ? (
+                      <span className={cx('ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums', ok ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-600')}>
+                        {len} typed
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="sr-only">{ok ? 'done' : 'missing'}</span>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       ) : null}
     </div>

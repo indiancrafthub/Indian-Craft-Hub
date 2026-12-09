@@ -35,6 +35,7 @@ export const Media: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'aiAlt', type: 'ui', admin: { components: { Field: { path: '/components/admin/ai/DocAi#DocAi', clientProps: { features: ['media_alt'] } } } } },
     {
       name: 'alt',
       type: 'text',

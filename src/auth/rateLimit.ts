@@ -17,6 +17,10 @@ export type Bucket =
   | 'register_ip'
   | 'invite_user'
   | 'reset_ip'
+  // Forms module (public submissions, visitor emails, newsletter confirmations)
+  | 'form_submit_ip'
+  | 'form_ack_email'
+  | 'newsletter_email'
 
 const keyOf = (bucket: Bucket, key: string) => hmac(`rate:${bucket}`, key.toLowerCase())
 
