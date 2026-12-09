@@ -353,7 +353,7 @@ export async function resetPassword(ctx: Ctx, body: Record<string, unknown>) {
   const revoked = await revokeAllForUser(user.id, 'password_reset')
   ctx.jar.clear(COOKIES.session)
   await audit({ event: 'password.reset_completed', outcome: 'success', subjectUserId: user.id, email: user.email, ...ctx.info, details: { sessionsRevoked: revoked } })
-  await sendMail(user.email, 'Your Indian Craft Hub password was changed', 'Your password was just reset. Your two-step verification is unchanged and still required to sign in.\n\nIf this wasn\'t you, contact the site owner immediately.')
+  await sendMail(user.email, 'Your {brand} password was changed', 'Your password was just reset. Your two-step verification is unchanged and still required to sign in.\n\nIf this wasn\'t you, contact the site owner immediately.')
   return { next: '/auth/login', message: 'Password updated. Sign in with your new password and your second factor.' }
 }
 
@@ -381,7 +381,7 @@ export async function emailChangeConfirm(ctx: Ctx, body: Record<string, unknown>
   await updateUserFields(user.id, { email, emailVerifiedAt: new Date().toISOString() })
   await rotateSession(ctx.jar, session, user.id, 'full', ctx.info, { reauth: true })
   await audit({ event: 'email.changed', outcome: 'success', actorId: user.id, subjectUserId: user.id, email, ...ctx.info, details: { from: maskEmail(oldEmail) } })
-  await sendMail(oldEmail, 'Your Indian Craft Hub email address was changed', `The email address on your account was changed to ${maskEmail(email)}.\n\nIf this wasn't you, contact the site owner immediately.`)
+  await sendMail(oldEmail, 'Your {brand} email address was changed', `The email address on your account was changed to ${maskEmail(email)}.\n\nIf this wasn't you, contact the site owner immediately.`)
   return { email }
 }
 

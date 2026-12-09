@@ -18,15 +18,28 @@ export function getTransport(): Transporter {
   return transporter
 }
 
-export const MAIL_FROM = process.env.MAIL_FROM || 'Indian Craft Hub <no-reply@indiancrafthub.local>'
+export const MAIL_FROM = process.env.MAIL_FROM || 'no-reply@localhost'
+const MAIL_ADDRESS = MAIL_FROM.replace(/^.*<|>$/g, '').trim()
+
+/**
+ * "{brand} " is the business name followed by a space, or nothing when no name is set yet;
+ * a bare "{brand}" falls back to "our site".
+ */
+export function withBrand(text: string, name: string) {
+  return name ? text.replaceAll('{brand}', name) : text.replaceAll('{brand} ', '').replaceAll('{brand}', 'our site')
+}
 
 export type MailResult = { ok: true } | { ok: false }
 
 /** Send one email. Returns ok:false on failure instead of throwing; never logs message bodies (they may hold codes). */
-export async function sendMail(to: string, subject: string, text: string): Promise<MailResult> {
+export async function sendMail(to: string, subjectTemplate: string, textTemplate: string): Promise<MailResult> {
   try {
+    const { brandName } = await import('@/lib/brand')
+    const name = await brandName()
+    const subject = withBrand(subjectTemplate, name)
+    const text = withBrand(textTemplate, name)
     await getTransport().sendMail({
-      from: MAIL_FROM,
+      from: name ? { name, address: MAIL_ADDRESS } : MAIL_FROM,
       to,
       subject,
       text,

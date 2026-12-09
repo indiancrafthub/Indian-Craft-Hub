@@ -81,7 +81,7 @@ export const SITE_ORIGIN = new URL(SERVER_URL).origin
 
 export const WEBAUTHN = {
   rpID: process.env.WEBAUTHN_RP_ID || new URL(SERVER_URL).hostname,
-  rpName: process.env.WEBAUTHN_RP_NAME || 'Indian Craft Hub',
+  rpName: process.env.WEBAUTHN_RP_NAME || '',
   origin: SITE_ORIGIN,
 }
 

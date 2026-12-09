@@ -10,18 +10,45 @@ export const SiteSettings: GlobalConfig = {
     update: isManager,
   },
   fields: [
-    { name: 'siteName', type: 'text', required: true, defaultValue: 'Indian Craft Hub' },
     {
-      name: 'tagline',
-      type: 'text',
-      defaultValue: 'Stories of the hands, homes and histories behind India’s crafts',
+      type: 'collapsible',
+      label: 'Brand',
+      fields: [
+        {
+          name: 'siteName',
+          label: 'Business name',
+          type: 'text',
+          required: true,
+          maxLength: 80,
+          admin: { description: 'Shown everywhere: website header and footer, sign-in screens, emails, authenticator apps.' },
+        },
+        {
+          name: 'logo',
+          type: 'upload',
+          relationTo: 'media',
+          admin: { description: 'Its colours become the site’s colour set (choose below). Saved as WebP automatically.' },
+        },
+        {
+          name: 'colorMode',
+          label: 'Colour set',
+          type: 'radio',
+          required: true,
+          defaultValue: 'logo',
+          options: [
+            { label: 'Logo colours', value: 'logo' },
+            { label: 'Default colours', value: 'default' },
+          ],
+          admin: {
+            components: { Field: '/components/admin/ColorModeField#ColorModeField' },
+          },
+        },
+        { name: 'tagline', type: 'text', maxLength: 140 },
+      ],
     },
     {
       name: 'defaultMetaDescription',
       type: 'textarea',
       maxLength: 170,
-      defaultValue:
-        'Indian Craft Hub explores India’s living craft traditions: textiles, pottery, block printing, metalwork and the artisans who keep them alive.',
     },
     {
       name: 'listingMode',

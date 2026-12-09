@@ -39,14 +39,14 @@ const codeMac = (purpose: OtpPurpose, challengeId: string, email: string, code: 
   hmac(`otp:${purpose}`, `${challengeId}\u0000${email.toLowerCase()}\u0000${code}`)
 
 const SUBJECTS: Record<OtpPurpose, string> = {
-  registration_email: 'Your Indian Craft Hub verification code',
-  email_change: 'Confirm your new Indian Craft Hub email address',
-  password_reset: 'Your Indian Craft Hub password reset code',
+  registration_email: 'Your {brand} verification code',
+  email_change: 'Confirm your new {brand} email address',
+  password_reset: 'Your {brand} password reset code',
 }
 
 const BODIES: Record<OtpPurpose, (code: string) => string> = {
   registration_email: (code) =>
-    `Your verification code is: ${code}\n\nIt expires in 5 minutes. If you didn't start creating an Indian Craft Hub account, you can ignore this email.`,
+    `Your verification code is: ${code}\n\nIt expires in 5 minutes. If you didn't start creating an account on {brand}, you can ignore this email.`,
   email_change: (code) =>
     `Use this code to confirm your new email address: ${code}\n\nIt expires in 5 minutes. If you didn't ask for this, ignore this email; your account is unchanged.`,
   password_reset: (code) =>

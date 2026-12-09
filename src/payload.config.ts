@@ -23,11 +23,13 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
-    meta: { titleSuffix: ' | Indian Craft Hub Admin' },
+    meta: { titleSuffix: ' | Admin' },
     components: {
       // Sign-out goes through /auth/logout, which revokes the server-side session.
       logout: { Button: '/components/admin/LogoutButton#LogoutButton' },
-      afterNavLinks: ['/components/admin/SecurityNav#SecurityNav'],
+      afterNavLinks: ['/components/admin/SecurityNav#SecurityNav', '/components/admin/Brand#BrandStyle'],
+      // Business name, logo and colours come from Site Settings.
+      graphics: { Icon: '/components/admin/Brand#BrandIcon', Logo: '/components/admin/Brand#BrandLogo' },
     },
   },
   serverURL,
@@ -41,7 +43,7 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   email: nodemailerAdapter({
     defaultFromAddress: (process.env.MAIL_FROM || 'no-reply@indiancrafthub.local').replace(/^.*<|>$/g, ''),
-    defaultFromName: 'Indian Craft Hub',
+    defaultFromName: process.env.MAIL_FROM_NAME || 'Admin',
     transportOptions: {
       host: process.env.SMTP_HOST || '127.0.0.1',
       port: Number(process.env.SMTP_PORT || 1025),

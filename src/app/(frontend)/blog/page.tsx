@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const canonical = pageHref('/blog', page)
   return {
     title: page > 1 ? `Blog – page ${page}` : 'Blog',
-    description: 'Every story on Indian Craft Hub: textiles, pottery, block printing, metalwork and the artisans behind them.',
+    description: 'Every story on the blog, newest first.',
     alternates: { canonical },
     openGraph: { url: canonical },
   }

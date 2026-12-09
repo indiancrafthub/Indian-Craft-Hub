@@ -21,7 +21,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const canonical = pageHref(`/category/${category.slug}`, page)
   return {
     title: page > 1 ? `${category.name} – page ${page}` : category.name,
-    description: category.description ?? `Stories about ${category.name} on Indian Craft Hub.`,
+    description: category.description ?? `Stories about ${category.name}.`,
     alternates: { canonical },
     openGraph: { url: canonical },
   }

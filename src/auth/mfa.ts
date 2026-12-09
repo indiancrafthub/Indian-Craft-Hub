@@ -14,15 +14,16 @@ import { AuthError } from './errors'
 
 /* ---------------- TOTP (authenticator apps) ---------------- */
 
-const totpFor = (secretBase32: string, label: string) =>
-  new TOTP({ issuer: 'Indian Craft Hub', label, algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(secretBase32) })
+const totpFor = (secretBase32: string, label: string, issuer = 'Admin') =>
+  new TOTP({ issuer, label, algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(secretBase32) })
 
 export async function startTotpEnrolment(userId: number, email: string) {
   const secret = new Secret({ size: 20 })
   // Only one pending (unconfirmed) secret at a time.
   await q(`DELETE FROM ich_auth_totp WHERE user_id = $1 AND confirmed_at IS NULL`, [userId])
   await q(`INSERT INTO ich_auth_totp (user_id, secret_enc) VALUES ($1, $2)`, [userId, encrypt(secret.base32)])
-  const uri = totpFor(secret.base32, email).toString()
+  const { brandName } = await import('@/lib/brand')
+  const uri = totpFor(secret.base32, email, (await brandName()) || 'Admin').toString()
   return { uri, secret: secret.base32, qrSvg: await QRCode.toString(uri, { type: 'svg', margin: 1, width: 220 }) }
 }
 
@@ -110,7 +111,7 @@ async function takeChallenge(sessionId: string, purpose: string): Promise<string
 export async function passkeyRegistrationOptions(user: { id: number; email: string; name: string }, sessionId: string) {
   const existing = await listPasskeys(user.id)
   const options = await generateRegistrationOptions({
-    rpName: WEBAUTHN.rpName,
+    rpName: WEBAUTHN.rpName || (await import('@/lib/brand').then((m) => m.brandName())) || 'Admin',
     rpID: WEBAUTHN.rpID,
     userName: user.email,
     userDisplayName: user.name,

@@ -18,6 +18,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ApiError } from './api'
+import { useBrand } from './brand'
 
 /* ------------------------------------------------------------------ feedback */
 
@@ -33,6 +34,15 @@ export const cx = (...c: Array<string | false | null | undefined>) => c.filter(B
 /* ------------------------------------------------------------------ layout */
 
 function BrandMark({ className = '' }: { className?: string }) {
+  const { name, logoUrl } = useBrand()
+  if (logoUrl) {
+    return (
+      <span className={cx('inline-flex size-10 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-rose-500/20 ring-1 ring-black/5', className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoUrl} alt={name} className="size-full object-contain" />
+      </span>
+    )
+  }
   return (
     <span className={cx('inline-flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 text-white shadow-lg shadow-rose-500/30', className)}>
       <Flower2 className="size-5" strokeWidth={2.2} />
@@ -64,6 +74,7 @@ export function AuthShell({
   footer?: React.ReactNode
   icon?: LucideIcon
 }) {
+  const brand = useBrand()
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       {/* Brand panel */}
@@ -78,13 +89,19 @@ export function AuthShell({
 
         <Link href="/" className="relative flex items-center gap-3 animate-fade-in">
           <BrandMark />
-          <span className="text-lg font-semibold tracking-tight">Indian Craft Hub</span>
+          {brand.name ? <span className="text-lg font-semibold tracking-tight">{brand.name}</span> : null}
         </Link>
 
         <div className="relative max-w-md">
           <h2 className="text-4xl font-bold leading-tight tracking-tight animate-fade-up">
-            Stories of India’s living crafts,{' '}
-            <span className="bg-gradient-to-r from-orange-300 via-rose-300 to-fuchsia-300 bg-clip-text text-transparent">told by the people who keep them alive.</span>
+            {brand.tagline ? (
+              <span className="bg-gradient-to-r from-orange-200 via-rose-200 to-fuchsia-200 bg-clip-text text-transparent">{brand.tagline}</span>
+            ) : (
+              <>
+                Your stories, your team,{' '}
+                <span className="bg-gradient-to-r from-orange-300 via-rose-300 to-fuchsia-300 bg-clip-text text-transparent">one secure place.</span>
+              </>
+            )}
           </h2>
           <ul className="mt-10 space-y-5">
             {FEATURES.map((f, i) => (
@@ -101,7 +118,7 @@ export function AuthShell({
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/45">© {new Date().getFullYear()} Indian Craft Hub</p>
+        <p className="relative text-xs text-white/45">{brand.name ? `© ${new Date().getFullYear()} ${brand.name}` : ' '}</p>
       </aside>
 
       {/* Form side */}
@@ -110,7 +127,7 @@ export function AuthShell({
         <div className="relative w-full max-w-[440px]">
           <Link href="/" className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark />
-            <span className="text-lg font-semibold tracking-tight text-stone-900">Indian Craft Hub</span>
+            {brand.name ? <span className="text-lg font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
           </Link>
 
           {steps && step !== undefined ? <Stepper steps={steps} current={step} /> : null}
@@ -138,6 +155,7 @@ export function AuthShell({
 
 /** Wider layout for the account and team pages. */
 export function PanelShell({ title, subtitle, children, actions }: { title: string; subtitle?: string; children: React.ReactNode; actions?: React.ReactNode }) {
+  const brand = useBrand()
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className="pointer-events-none absolute -left-40 -top-40 size-[32rem] rounded-full bg-orange-200/40 blur-3xl animate-blob" />
@@ -146,7 +164,7 @@ export function PanelShell({ title, subtitle, children, actions }: { title: stri
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <Link href="/admin" className="flex items-center gap-3">
             <BrandMark className="size-9" />
-            <span className="font-semibold tracking-tight text-stone-900">Indian Craft Hub</span>
+            {brand.name ? <span className="font-semibold tracking-tight text-stone-900">{brand.name}</span> : null}
           </Link>
           {actions}
         </div>

@@ -4,13 +4,15 @@ import { Check, Copy, Download, KeySquare } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { useBrand } from './brand'
 import { Button, cx } from './ui'
 
 /** Shows recovery codes exactly once. The server keeps only hashes, so they can't be shown again. */
 export function RecoveryCodes({ codes, next, nextLabel = 'Continue' }: { codes: string[]; next: string; nextLabel?: string }) {
+  const brand = useBrand()
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
-  const text = `Indian Craft Hub recovery codes (each works once)\n\n${codes.join('\n')}\n`
+  const text = `${brand.name ? `${brand.name} ` : ''}recovery codes (each works once)\n\n${codes.join('\n')}\n`
 
   return (
     <div>

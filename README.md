@@ -53,6 +53,14 @@ pnpm start          # production server on http://localhost:3000 (after pnpm bui
 
 While developing, use `pnpm dev` instead of `pnpm start`.
 
+## Business name, logo and colours
+
+- **Business name** is entered on the Register screen and shown everywhere: website header and footer, page titles, sign-in screens, emails, authenticator apps and passkeys. Nothing is shown before it is set. Change it later in **Site Settings → Brand**.
+- **Logo**: upload it in **Site Settings → Brand**. Its main colours are read automatically.
+- **Colour set**: choose **Logo colours** (the default once a logo exists) or **Default colours**. Both sets are previewed as swatches. The choice applies to the website, the sign-in screens and the admin's primary buttons straight away.
+- **Images**: every upload (JPEG, PNG, GIF, AVIF, TIFF…) is saved as **WebP**, and so is every generated size (card, hero, logo). Very large originals are scaled down to 2560 px first.
+- Messages (toasts) appear at the top right.
+
 ## Registering the Super Admin (first run only)
 
 Until the Super Admin exists, the site opens on the **Register** screen (<http://localhost:3000/auth>). Registration needs a one-time **setup key** that only someone with access to this computer can generate, so a stranger can't claim the account. Payload's own sign-up, login and user-creation endpoints are blocked.
@@ -63,7 +71,7 @@ pnpm auth:owner-setup
 
 It prints a setup key and a link like `http://localhost:3000/auth/register#t=â€¦` that fills the key in for you. The key is valid for **30 minutes**, works **once**, and running the command again cancels the previous key. Then:
 
-1. Open the link (or <http://localhost:3000/auth/register> and paste the key). Enter your full name, email, mobile number (edit the country code if you are not in India) and a password of **at least 15 characters** twice. Pasting from a password manager is fine.
+1. Open the link (or <http://localhost:3000/auth/register> and paste the key). Enter your business name, your full name, email, mobile number (edit the country code if you are not in India) and a password of **at least 15 characters** twice. Pasting from a password manager is fine.
 2. A 6-digit code is emailed to you. Locally it lands in Mailpit (<http://localhost:8025>). Enter it on the next screen. Codes expire after 5 minutes. You can request a new one after 60 seconds, and fix a mistyped email on the same screen.
 3. Set up two-step verification: a **passkey** (fingerprint, face or security key) or an **authenticator app** (scan the QR code).
 4. Save the 10 **recovery codes** shown once. Each works once if you lose your phone or passkey.

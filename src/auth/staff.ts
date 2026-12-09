@@ -64,8 +64,8 @@ export async function createInvitation(ctx: Ctx, body: Record<string, unknown>) 
   const link = `${SERVER_URL}/auth/invite#t=${token}`
   const mail = await sendMail(
     email,
-    `You're invited to Indian Craft Hub as ${ROLE_LABELS[body.role]}`,
-    `${user.name} invited you to join the Indian Craft Hub CMS as ${ROLE_LABELS[body.role]}.\n\nAccept the invitation (valid for 72 hours, single use):\n${link}\n\nYou'll confirm your email and set up two-step verification. If you weren't expecting this, ignore this email.`,
+    `You're invited to join {brand} as ${ROLE_LABELS[body.role]}`,
+    `${user.name} invited you to join {brand} as ${ROLE_LABELS[body.role]}.\n\nAccept the invitation (valid for 72 hours, single use):\n${link}\n\nYou'll confirm your email and set up two-step verification. If you weren't expecting this, ignore this email.`,
   )
   await audit({ event: 'invitation.created', outcome: mail.ok ? 'success' : 'failure', actorId: user.id, email, ...ctx.info, details: { role: body.role, delivered: mail.ok } })
   // The link is returned to the inviter too, so a mail outage doesn't block onboarding.

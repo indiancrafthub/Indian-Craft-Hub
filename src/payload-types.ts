@@ -208,6 +208,15 @@ export interface Media {
    * Describe the image for screen readers and search engines.
    */
   alt: string;
+  palette?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -229,6 +238,14 @@ export interface Media {
       filename?: string | null;
     };
     hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    logo?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -483,6 +500,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  palette?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -508,6 +526,16 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
         hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        logo?:
           | T
           | {
               url?: T;
@@ -625,7 +653,15 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  /**
+   * Shown everywhere: website header and footer, sign-in screens, emails, authenticator apps.
+   */
   siteName: string;
+  /**
+   * Its colours become the site’s colour set (choose below). Saved as WebP automatically.
+   */
+  logo?: (number | null) | Media;
+  colorMode: 'logo' | 'default';
   tagline?: string | null;
   defaultMetaDescription?: string | null;
   /**
@@ -642,6 +678,8 @@ export interface SiteSetting {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
+  logo?: T;
+  colorMode?: T;
   tagline?: T;
   defaultMetaDescription?: T;
   listingMode?: T;

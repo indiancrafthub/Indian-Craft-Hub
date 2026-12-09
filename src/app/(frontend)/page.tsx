@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings()
   return {
-    title: { absolute: `${settings.siteName}: ${settings.tagline ?? 'Indian crafts blog'}` },
+    title: { absolute: [settings.siteName, settings.tagline].filter(Boolean).join(': ') || 'Home' },
     alternates: { canonical: '/' },
     openGraph: { url: '/' },
   }

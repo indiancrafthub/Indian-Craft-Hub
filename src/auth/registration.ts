@@ -23,10 +23,11 @@ type Registration = {
 }
 
 /** Only these fields may be sent. Anything else (role, status, verified flags…) is rejected outright. */
-const ALLOWED_FIELDS = new Set(['token', 'fullName', 'email', 'countryCode', 'mobile', 'password'])
+const ALLOWED_FIELDS = new Set(['token', 'fullName', 'email', 'countryCode', 'mobile', 'password', 'businessName'])
 
-function assertOnlyAllowed(body: Record<string, unknown>) {
-  const extra = Object.keys(body).filter((k) => !ALLOWED_FIELDS.has(k))
+function assertOnlyAllowed(body: Record<string, unknown>, kind: 'owner' | 'invite') {
+  // Only the Super Admin names the business; invited people can't change it.
+  const extra = Object.keys(body).filter((k) => !ALLOWED_FIELDS.has(k) || (kind === 'invite' && k === 'businessName'))
   if (extra.length) {
     throw new AuthError(`These fields can't be set during registration: ${extra.join(', ')}.`, 400, 'forbidden_fields', { fields: extra })
   }
@@ -36,6 +37,13 @@ function validName(name: unknown): string {
   if (typeof name !== 'string') throw new AuthError('Enter your full name.')
   const n = name.trim().replace(/\s+/g, ' ')
   if (n.length < 2 || n.length > 100) throw new AuthError('Enter your full name (2–100 characters).')
+  return n
+}
+
+function validBusinessName(name: unknown): string {
+  if (typeof name !== 'string') throw new AuthError('Enter your business name.', 400, 'business_name_invalid')
+  const n = name.trim().replace(/\s+/g, ' ')
+  if (n.length < 2 || n.length > 80) throw new AuthError('Enter your business name (2–80 characters).', 400, 'business_name_invalid')
   return n
 }
 
@@ -96,7 +104,7 @@ export async function startRegistration(args: {
   jar: CookieJar
 }) {
   const { kind, body, info, jar } = args
-  assertOnlyAllowed(body)
+  assertOnlyAllowed(body, kind)
   await enforce('register_ip', info.ip, 10, 3_600_000, 'Too many sign-up attempts from this network. Try again later.')
   await recordEvent('register_ip', info.ip)
 
@@ -108,7 +116,9 @@ export async function startRegistration(args: {
   let invitationId: string | null = null
   let setupTokenId: string | null = null
 
+  let businessName = ''
   if (kind === 'owner') {
+    businessName = validBusinessName(body.businessName)
     email = validEmail(body.email)
     const check = await checkSetupToken(body.token)
     if (!check.ok) {
@@ -136,7 +146,7 @@ export async function startRegistration(args: {
     invitationId = invite.id
   }
 
-  const password = await assertStrongPassword(body.password, [fullName, email, email.split('@')[0], 'indian craft hub', 'indiancrafthub'])
+  const password = await assertStrongPassword(body.password, [fullName, email, email.split('@')[0], ...(businessName ? [businessName, businessName.replace(/\s+/g, '')] : [])])
   if (await emailTaken(email)) throw new AuthError('An account with this email already exists. Sign in instead.', 409, 'email_taken')
 
   if (kind === 'owner') {
@@ -148,6 +158,10 @@ export async function startRegistration(args: {
     )
     if (!rows[0]) throw new AuthError('This setup link has already been used. Run the setup command again.', 403, 'setup_link_invalid')
     setupTokenId = rows[0].id
+    // The business name is shown everywhere from now on (it can be changed later in Site Settings).
+    const { getPayloadClient } = await import('@/lib/payload')
+    const payload = await getPayloadClient()
+    await payload.updateGlobal({ slug: 'site-settings', data: { siteName: businessName }, overrideAccess: true })
   }
 
   // Any earlier unfinished registration for the same email (or invitation) is abandoned.

@@ -12,7 +12,7 @@ export { absoluteUrl, NOINDEX, SERVER_URL } from './env'
 const PUBLISHED = { _status: { equals: 'published' } } as const
 
 const SETTINGS_DEFAULTS = {
-  siteName: 'Indian Craft Hub',
+  siteName: '',
   listingMode: 'pagination',
   postsPerPage: 6,
 } as const

@@ -70,7 +70,7 @@ export default async function PostPage({ params }: Props) {
     url: absoluteUrl(`/blog/${post.slug}`),
     image: cover?.url ? absoluteUrl(cover.url) : undefined,
     author: author?.name ? { '@type': 'Person', name: author.name } : undefined,
-    publisher: { '@type': 'Organization', name: settings.siteName, url: absoluteUrl('/') },
+    publisher: settings.siteName ? { '@type': 'Organization', name: settings.siteName, url: absoluteUrl('/') } : undefined,
     articleSection: category?.name,
     keywords: post.tags?.length ? post.tags.join(', ') : undefined,
   }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Globe2, KeyRound, Mail, Phone, UserRound } from 'lucide-react'
+import { Building2, Globe2, KeyRound, Mail, Phone, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -22,11 +22,12 @@ const COUNTRY_CODES = [
   ['+94', 'Sri Lanka'],
 ] as const
 
-type Errors = Partial<Record<'setupKey' | 'fullName' | 'email' | 'mobile' | 'password' | 'confirm', string>>
+type Errors = Partial<Record<'setupKey' | 'businessName' | 'fullName' | 'email' | 'mobile' | 'password' | 'confirm', string>>
 
 /** Super Admin sign-up (needs the setup key) and invitation sign-up. The server decides the role. */
 export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 'invite'; token?: string; fixedEmail?: string }) {
   const [setupKey, setSetupKey] = useState(token ?? '')
+  const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState(fixedEmail ?? '')
   const [countryCode, setCountryCode] = useState('+91')
@@ -41,6 +42,7 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
   function validate(): Errors {
     const e: Errors = {}
     if (kind === 'owner' && setupKey.trim().length < 20) e.setupKey = 'Paste the setup key from “pnpm auth:owner-setup”.'
+    if (kind === 'owner' && businessName.trim().length < 2) e.businessName = 'Enter your business name.'
     if (fullName.trim().length < 2) e.fullName = 'Enter your full name.'
     if (kind === 'owner' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Enter a valid email address.'
     if (mobile.replace(/\D/g, '').length < 6) e.mobile = 'Enter your mobile number.'
@@ -61,7 +63,10 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
     setPending(true)
     try {
       const body: Record<string, unknown> = { token: kind === 'owner' ? setupKey.trim() : token, fullName, countryCode, mobile, password }
-      if (kind === 'owner') body.email = email
+      if (kind === 'owner') {
+        body.email = email
+        body.businessName = businessName
+      }
       const res = await api<{ next: string; delivered: boolean; email: string }>(kind === 'owner' ? 'register-owner' : 'register-invite', body)
       if (res.delivered) toast.success(`We sent a 6-digit code to ${res.email}`)
       window.location.assign(res.delivered ? res.next : `${res.next}?delivery=failed`)
@@ -72,6 +77,7 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
       toast.error(msg)
       if (!a) return
       if (a.code === 'setup_link_invalid') setErrors({ setupKey: 'This key is invalid, expired or already used.' })
+      else if (a.code === 'business_name_invalid') setErrors({ businessName: msg })
       else if (a.code === 'email_taken' || /email/i.test(msg)) setErrors({ email: msg })
       else if (/password/i.test(msg)) setErrors({ password: msg })
       else if (/mobile|phone|number/i.test(msg)) setErrors({ mobile: msg })
@@ -99,6 +105,21 @@ export function RegistrationForm({ kind, token, fixedEmail }: { kind: 'owner' | 
           autoComplete="off"
           spellCheck={false}
           className="mb-5"
+        />
+      ) : null}
+      {kind === 'owner' ? (
+        <TextField
+          label="Business name"
+          icon={Building2}
+          value={businessName}
+          onChange={(v) => {
+            setBusinessName(v)
+            clear('businessName')
+          }}
+          error={errors.businessName}
+          hint="Shown on your website, sign-in screens and emails. You can change it later in Site Settings."
+          autoComplete="organization"
+          maxLength={80}
         />
       ) : null}
       <TextField

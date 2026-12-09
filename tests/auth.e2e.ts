@@ -19,6 +19,7 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { Secret, TOTP } from 'otpauth'
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 
 import { cleanupAbandoned } from '@/auth/cleanup'
 import { randomToken, sha256 } from '@/auth/crypto'
@@ -264,6 +265,20 @@ async function resetAuthState() {
   await q(`DELETE FROM seo_suggestions`)
   for (const id of createdPosts) await payload.delete({ collection: 'posts', id, overrideAccess: true }).catch(() => undefined)
   await payload.delete({ collection: 'users', where: { email: { like: '@example.test' } }, overrideAccess: true })
+  for (const id of createdMedia) await payload.delete({ collection: 'media', id, overrideAccess: true }).catch(() => undefined)
+}
+const createdMedia: Array<number | string> = []
+
+/** Multipart upload to Payload's REST API, as the given (signed-in) client. */
+async function upload(client: Client, buf: Buffer, filename: string, type: string) {
+  const form = new FormData()
+  form.append('file', new Blob([new Uint8Array(buf)], { type }), filename)
+  form.append('_payload', JSON.stringify({ alt: `Test ${filename}` }))
+  const res = await client.raw('/api/media', { method: 'POST', body: form })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data: any = await res.json().catch(() => ({}))
+  if (data?.doc?.id) createdMedia.push(data.doc.id)
+  return { status: res.status, doc: data?.doc }
 }
 
 /* ================================================================== RUN */
@@ -279,6 +294,8 @@ try {
   console.error(`Mailpit is not reachable at ${MAILPIT}. Start it with: pnpm mailpit`)
   process.exit(1)
 }
+// The tests register a business; put the real brand settings back afterwards.
+const { rows: brandBefore } = await q<Record<string, unknown>>(`SELECT site_name, tagline, default_meta_description, logo_id, color_mode FROM site_settings LIMIT 1`)
 await resetAuthState()
 
 try {
@@ -300,9 +317,9 @@ try {
     check('No user was created by any of those', rows[0].n === '0', rows[0].n)
     const r5 = await anon.rest('POST', '/api/users/login', { email: 'a@example.test', password: 'x' })
     check("Payload's password login endpoint is gone (404)", r5.status === 404, r5.status)
-    const r6 = await anon.call('register-owner', { fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    const r6 = await anon.call('register-owner', { businessName: 'Evil Corp', fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
     check('Owner registration without a setup link is refused', r6.status === 403 && r6.data.code === 'setup_link_invalid', r6)
-    const r7 = await anon.call('register-owner', { token: randomToken(), fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    const r7 = await anon.call('register-owner', { token: randomToken(), businessName: 'Evil Corp', fullName: 'Evil', email: 'evil@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
     check('Owner registration with a made-up link is refused', r7.status === 403, r7)
     const r8 = await anon.rest('GET', '/admin')
     check('Anonymous /admin redirects to sign-in', r8.status >= 300 && r8.status < 400 && (r8.location ?? '').includes('/auth/login'), [r8.status, r8.location])
@@ -314,6 +331,7 @@ try {
     }
     const reg = await anon.rest('GET', '/auth/register')
     check('Fresh install: /auth/register renders', reg.status === 200, reg.status)
+    check('Fresh install: no business name is shown before registration', !String(reg.data).includes('Indian Craft Hub'))
     const old = await anon.rest('GET', '/setup')
     check('Old /setup links forward to /auth/register', old.status === 307 && (old.location ?? '').endsWith('/auth/register'), [old.status, old.location])
   }
@@ -325,7 +343,7 @@ try {
   const link1 = keep(cli1.link!)
   const abandon = new Client('abandoner')
   {
-    const r = await abandon.call('register-owner', { token: link1, fullName: 'Abandoned Person', email: 'abandoned@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    const r = await abandon.call('register-owner', { token: link1, businessName: 'Abandoned Studio', fullName: 'Abandoned Person', email: 'abandoned@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
     check('Registration with link 1 starts (pending email)', r.status === 200 && r.data.delivered === true, r)
     await nextCode('abandoned@example.test')
     const cli2 = runCli('auth:owner-setup')
@@ -348,8 +366,8 @@ try {
   const X = new Client('X')
   const Y = new Client('Y')
   const pX = pw()
-  await X.call('register-owner', { token: tX, fullName: 'Racer X', email: 'racer-x@example.test', countryCode: '+91', mobile: '9876543210', password: pX })
-  await Y.call('register-owner', { token: tY, fullName: 'Racer Y', email: 'racer-y@example.test', countryCode: '+91', mobile: '9876543211', password: pw() })
+  await X.call('register-owner', { token: tX, businessName: 'Racer X Studio', fullName: 'Racer X', email: 'racer-x@example.test', countryCode: '+91', mobile: '9876543210', password: pX })
+  await Y.call('register-owner', { token: tY, businessName: 'Racer Y Studio', fullName: 'Racer Y', email: 'racer-y@example.test', countryCode: '+91', mobile: '9876543211', password: pw() })
   const [cX, cY] = [await nextCode('racer-x@example.test'), await nextCode('racer-y@example.test')]
   const [vX, vY] = await Promise.all([X.call('registration-verify', { code: cX }), Y.call('registration-verify', { code: cY })])
   const winners = [vX, vY].filter((v) => v.status === 200).length
@@ -397,7 +415,7 @@ try {
     const t = keep(randomToken())
     await q(`INSERT INTO ich_auth_setup_tokens (token_hash, expires_at) VALUES ($1, now() + interval '30 minutes')`, [sha256(t)])
     const P = new Client('pending-owner')
-    await P.call('register-owner', { token: t, fullName: 'Pending Owner', email: 'pending-owner@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
+    await P.call('register-owner', { token: t, businessName: 'Pending Studio', fullName: 'Pending Owner', email: 'pending-owner@example.test', countryCode: '+91', mobile: '9876543210', password: pw() })
     const v = await P.call('registration-verify', { code: await nextCode('pending-owner@example.test') })
     check('A second unfinished owner sign-up (email verified, no MFA)', v.status === 200, v)
     const r = runCli('auth:owner-setup', '--restart')
@@ -418,7 +436,7 @@ try {
   const typoEmail = 'owner-typo@example.test'
   const ownerPassword = pw()
   const O = new Client('owner')
-  const base = { token: link3, fullName: 'Site Owner', email: typoEmail, countryCode: '+91', mobile: '98765 43210' }
+  const base = { token: link3, businessName: 'Test Craft Studio', fullName: 'Site Owner', email: typoEmail, countryCode: '+91', mobile: '98765 43210' }
   {
     for (const extra of [{ role: 'admin' }, { status: 'active' }, { emailVerified: true }, { mobileVerified: true }]) {
       const r = await O.call('register-owner', { ...base, password: ownerPassword, ...extra })
@@ -428,7 +446,7 @@ try {
       ['14 characters', 'Abcdefghijk12!'],
       ['common password (15+ chars)', 'passwordpassword'],
       ['repeated characters', 'aaaaaaaaaaaaaaaaaaaa'],
-      ['contains the site name', 'indiancrafthub2024!'],
+      ['contains the business name', 'testcraftstudio2024!'],
       ['longer than 128 characters', 'x7Q!'.repeat(33)],
     ]
     for (const [what, p] of weak) {
@@ -666,6 +684,49 @@ try {
     await owner.client.call('invite-revoke', { id: invId })
     const rv = await new Client('rev').call('invite-check', { token: revToken })
     check('Revoked invitation refused', rv.data.ok === false, rv.data)
+  }
+
+  /* ---------------------------------------------------------------- 8b */
+  phase('8b. Business name, logo colours and WebP uploads')
+  {
+    const login = await new Client('brand-anon').rest('GET', '/auth/login')
+    check('Business name from registration is shown on the sign-in screen', String(login.data).includes('Test Craft Studio'))
+    const home = await new Client('brand-home').rest('GET', '/')
+    check('Business name is shown on the website', String(home.data).includes('Test Craft Studio'))
+    const inv = await new Client('inv-bn').call('register-invite', { token: randomToken(), businessName: 'Hijack', fullName: 'X Y', countryCode: '+91', mobile: '9876543210', password: pw() })
+    check('Invited people cannot set the business name', inv.status === 400 && inv.data.code === 'forbidden_fields', inv.data)
+
+    // A logo in strong red (left) and blue (right).
+    const png = await sharp({ create: { width: 200, height: 100, channels: 3, background: '#d61f1f' } })
+      .composite([{ input: await sharp({ create: { width: 100, height: 100, channels: 3, background: '#1f3fd6' } }).png().toBuffer(), left: 100, top: 0 }])
+      .png()
+      .toBuffer()
+    const up = await upload(owner.client, png, 'logo.png', 'image/png')
+    check('PNG upload is stored as WebP', up.status === 201 && up.doc?.mimeType === 'image/webp' && /\.webp$/.test(up.doc?.filename ?? ''), [up.status, up.doc?.mimeType, up.doc?.filename])
+    const sizes = Object.values(up.doc?.sizes ?? {}) as Array<{ mimeType?: string; filename?: string }>
+    check('Every generated image size is WebP', sizes.length >= 3 && sizes.every((z) => !z.filename || z.mimeType === 'image/webp'), sizes.map((z) => z.mimeType))
+    const file = await owner.client.raw(new URL(up.doc?.url ?? '/missing', BASE).pathname)
+    check('Uploaded file is served as image/webp', file.status === 200 && (file.headers.get('content-type') ?? '').includes('image/webp'), [file.status, file.headers.get('content-type')])
+    const pal = up.doc?.palette
+    check('Logo colours are read from the image', Boolean(pal?.primary && pal?.secondary && pal?.accent), pal)
+    const forged = await owner.client.rest('PATCH', `/api/media/${up.doc?.id}`, { palette: { primary: '#000000', secondary: '#000000', accent: '#000000' } })
+    check('The colour palette cannot be forged through the API', forged.status === 200 && forged.data.doc?.palette?.primary === pal?.primary, forged.data.doc?.palette)
+
+    const jpg = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#22aa55' } }).jpeg().toBuffer()
+    const upJ = await upload(owner.client, jpg, 'photo.jpg', 'image/jpeg')
+    check('JPEG upload is stored as WebP', upJ.status === 201 && upJ.doc?.mimeType === 'image/webp' && /\.webp$/.test(upJ.doc?.filename ?? ''), [upJ.status, upJ.doc?.mimeType])
+
+    const set = await owner.client.rest('POST', '/api/globals/site-settings', { logo: up.doc?.id, colorMode: 'logo' })
+    check('Super Admin sets the logo in Site Settings', set.status === 200, set.status)
+    const themed = String((await new Client('brand-t').rest('GET', '/auth/login')).data)
+    check('Logo colours are applied to the sign-in screen', themed.includes('id="brand-theme"') && themed.includes('--color-orange-500'))
+    check('Logo is shown on the sign-in screen', themed.includes(String(up.doc?.sizes?.logo?.filename ?? up.doc?.filename)))
+    const site = String((await new Client('brand-s').rest('GET', '/')).data)
+    check('Logo colours are applied to the website', site.includes('id="brand-theme"'))
+    await owner.client.rest('POST', '/api/globals/site-settings', { colorMode: 'default' })
+    const plain = String((await new Client('brand-d').rest('GET', '/auth/login')).data)
+    check('Choosing "Default colours" switches the logo colours off', !plain.includes('id="brand-theme"'))
+    await owner.client.rest('POST', '/api/globals/site-settings', { logo: null, colorMode: 'logo' })
   }
 
   phase('9. Role changes, re-authentication, last-owner protection, escalation attempts')
@@ -941,6 +1002,10 @@ try {
   check('Test run completed without an unexpected error', false, error instanceof Error ? `${error.message} cause=${String((error as { cause?: unknown }).cause)}\n${error.stack}` : String(error))
 } finally {
   await resetAuthState()
+  const b = brandBefore[0]
+  if (b) {
+    await q(`UPDATE site_settings SET site_name = $1, tagline = $2, default_meta_description = $3, logo_id = $4, color_mode = $5`, [b.site_name, b.tagline, b.default_meta_description, b.logo_id, b.color_mode])
+  }
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' }).catch(() => undefined)
   await q(`DELETE FROM audit_logs WHERE created_at >= $1`, [startedAt])
 }

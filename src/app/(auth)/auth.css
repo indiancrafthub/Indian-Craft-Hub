@@ -57,7 +57,7 @@
 
 @layer base {
   .auth-root ::selection {
-    background: rgb(251 146 60 / 0.35);
+    background: color-mix(in oklab, var(--color-orange-500) 30%, transparent);
   }
 }
 
