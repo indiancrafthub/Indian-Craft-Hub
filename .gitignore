@@ -1,0 +1,27 @@
+# dependencies
+/node_modules
+.pnp
+.pnp.js
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# env files: secrets live only in .env (never commit it)
+.env
+.env*.local
+
+# uploaded media (stored on disk by Payload)
+/media
+
+# logs / misc
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+*.pem
+/.idea/
+/.vscode/
+/.verify/

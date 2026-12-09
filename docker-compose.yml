@@ -1,0 +1,20 @@
+# OPTIONAL. Local PostgreSQL is the main setup (see README).
+# Use this only if you prefer Docker for the database:
+#   docker compose up -d
+# then set DATABASE_URL=postgresql://ich_app:ich_app_dev@127.0.0.1:5433/indian_craft_hub in .env
+# (port 5433 so it never clashes with a locally installed PostgreSQL on 5432).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - '5433:5432'
+    environment:
+      POSTGRES_USER: ich_app
+      POSTGRES_PASSWORD: ich_app_dev
+      POSTGRES_DB: indian_craft_hub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
