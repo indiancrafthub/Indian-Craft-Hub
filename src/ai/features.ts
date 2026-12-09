@@ -45,6 +45,22 @@ function change(path: string, label: string, before: unknown, after: unknown, so
   return { path, label, before: before ?? null, after: a, maxLength, issues: checkFacts(a, source, { maxLength }) }
 }
 
+/** Lower-case words joined by single hyphens, at most 60 characters. */
+const cleanSlug = (v: string) =>
+  v
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/, '')
+
+/** True when the document has a published version (its URL may already be linked or indexed). */
+async function everPublished(payload: Payload, collection: 'pages' | 'posts', id: number) {
+  const r = await payload.find({ collection, where: { and: [{ id: { equals: id } }, { _status: { equals: 'published' } }] }, draft: false, limit: 1, depth: 0, overrideAccess: true, pagination: false })
+  return r.docs.length > 0
+}
+
 async function loadDoc(payload: Payload, user: StaffUser, collection: 'pages' | 'posts' | 'forms' | 'media', id: number) {
   // overrideAccess false: the AI never sees content the person could not open themselves.
   return payload.findByID({ collection, id, depth: 0, draft: collection === 'pages' || collection === 'posts', overrideAccess: false, user: user as never }) as unknown as Promise<Record<string, unknown>>
@@ -60,23 +76,28 @@ export async function buildFeature(feature: AiFeature, payload: Payload, user: S
       const title = str(doc.title)
       const source = `${title}\n${body}`
       const focus = str(get(doc, 'seo.focusPhrase'))
+      // A slug is suggested only before the first publish: a live URL is never changed by AI.
+      const fixedUrl = collection === 'pages' && ['home', 'blog', 'contact'].includes(str(doc.role))
+      const slugOpen = !fixedUrl && !(await everPublished(payload, collection, id))
       return {
         collection,
         docId: id,
         system: `${BASE_RULES}\nYou write search-result titles and descriptions that match the page’s real content and searcher intent.`,
         content: [
           textBlock(
-            `${SOURCE(title, body)}\n\nWrite an SEO title (max 60 characters, no site name) and a meta description (120–155 characters, one or two sentences, ends with a reason to click) for this ${collection === 'pages' ? 'page' : 'article'}.${focus ? ` Use the focus phrase “${focus}” naturally in both if it fits.` : ''} Also give up to three short notes on what you chose and why.`,
+            `${SOURCE(title, body)}\n\nWrite an SEO title (max 60 characters, no site name) and a meta description (120–155 characters, one or two sentences, ends with a reason to click) for this ${collection === 'pages' ? 'page' : 'article'}.${focus ? ` Use the focus phrase “${focus}” naturally in both if it fits.` : ''} ${slugOpen ? ' Also suggest a slug: 2–6 lower-case words from the page’s topic joined by hyphens, no dates, numbers or stop words.' : ''} Also give up to three short notes on what you chose and why.`,
           ),
         ],
         schema: {
           type: 'object',
-          properties: { metaTitle: { type: 'string' }, metaDescription: { type: 'string' }, notes: { type: 'array', items: { type: 'string' } } },
-          required: ['metaTitle', 'metaDescription', 'notes'],
+          properties: { metaTitle: { type: 'string' }, metaDescription: { type: 'string' }, ...(slugOpen ? { slug: { type: 'string' } } : {}), notes: { type: 'array', items: { type: 'string' } } },
+          required: ['metaTitle', 'metaDescription', ...(slugOpen ? ['slug'] : []), 'notes'],
           additionalProperties: false,
         },
         toProposal: (d) => ({
-          changes: [change('seo.metaTitle', 'SEO title', get(doc, 'seo.metaTitle'), d.metaTitle, source, 70), change('seo.metaDescription', 'Meta description', get(doc, 'seo.metaDescription'), d.metaDescription, source, 170)],
+          changes: [change('seo.metaTitle', 'SEO title', get(doc, 'seo.metaTitle'), d.metaTitle, source, 70), change('seo.metaDescription', 'Meta description', get(doc, 'seo.metaDescription'), d.metaDescription, source, 170),
+            ...(slugOpen && typeof d.slug === 'string' && cleanSlug(d.slug) && cleanSlug(d.slug) !== str(doc.slug) ? [change('slug', 'Slug (not published yet)', doc.slug, cleanSlug(d.slug), source, 60)] : []),
+          ],
           notes: d.notes,
         }),
       }

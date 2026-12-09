@@ -11,6 +11,7 @@ import { requireAdminSession } from '@/auth/adminGate'
 import { importMap } from './admin/importMap.js'
 import '@fontsource-variable/plus-jakarta-sans'
 import './custom.scss'
+import './nav-icons.scss'
 
 type Args = {
   children: React.ReactNode

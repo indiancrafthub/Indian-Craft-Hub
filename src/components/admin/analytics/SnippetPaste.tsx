@@ -24,7 +24,7 @@ export function SnippetPaste() {
   const [used, setUsed] = useState<string[]>([])
   const result = text.trim() ? parseSnippet(text) : null
   return (
-    <div style={{ border: '1px solid var(--theme-elevation-150)', borderRadius: 8, padding: 12, marginBottom: 20 }}>
+    <div className="ich-ui" style={{ border: '1px solid var(--theme-elevation-150)', borderRadius: 8, padding: 12, marginBottom: 20 }}>
       <strong>Paste a snippet (optional)</strong>
       <p style={{ fontSize: 12, color: 'var(--theme-elevation-600)', margin: '4px 0 8px' }}>
         Paste the code Google or Meta gave you. Only the IDs are read from it; the code itself is never added to the site or run.

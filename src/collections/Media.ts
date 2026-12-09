@@ -9,6 +9,7 @@ const WEBP = { format: 'webp' as const, options: { quality: 82, effort: 4 } }
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  admin: { group: 'Content' },
   access: {
     read: anyone,
     create: ({ req }) => hasRole(req, ...PUBLISHERS, 'author'),

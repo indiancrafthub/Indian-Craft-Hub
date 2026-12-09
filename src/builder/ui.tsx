@@ -177,7 +177,11 @@ export function RichTextView({ content }: { content?: ReactNode | string }) {
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href)
 
-export function SmartLink({ href, newTab, className, children }: { href: string; newTab?: boolean; className?: string; children: ReactNode }) {
+/** Render-time guard (links are also checked on save): only http(s), mailto, tel, site paths and anchors. */
+const SAFE_LINK = /^(https?:\/\/\S+|mailto:\S+|tel:[+\d\s()-]+|\/(?!\/)\S*|#[\w-]*)$/i
+
+export function SmartLink({ href: raw, newTab, className, children }: { href: string; newTab?: boolean; className?: string; children: ReactNode }) {
+  const href = SAFE_LINK.test(String(raw ?? '').trim()) ? String(raw).trim() : ''
   if (!href) return <span className={className}>{children}</span>
   if (newTab || isExternal(href) || /^(mailto|tel):/i.test(href) || href.startsWith('#')) {
     return (

@@ -184,3 +184,10 @@ Each of these needs real credentials or the live domain:
 - Real AI suggestions (`ANTHROPIC_API_KEY`)
 
 Without credentials the admin shows clear messages ("not connected", "API key missing") instead of numbers.
+
+## Logo size, tab icon and "How to get" help
+
+- **Logo size:** Settings → General → *Logo & colours* has three heights in px: website header (24–96), admin menu (24–96) and sign-in screens (24–120). On phones the website logo is never taller than 44 px.
+- **Tab icon:** the admin, Page Studio and sign-in tabs use the *Site icon* (else the logo, else a letter in the brand colours).
+- **How to get:** every ID, code and key (GA4, GTM, Meta Pixel, Search Console, Bing, Google OAuth, Google API key, Anthropic key) has a *How to get* box with steps and official links. Analytics → Connections shows the links per provider. The slug and canonical fields link to Google's guidance.
+- **AI slug:** *SEO title, description & slug* also suggests a slug, but only for pages and posts that were never published. A live URL is never changed by AI.

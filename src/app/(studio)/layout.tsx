@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { getBrand } from '@/lib/brand'
 
 /** Page Studio: its own root layout (no site header or footer), private and never indexed. */
-export const metadata: Metadata = { title: 'Page Studio', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Page Studio', robots: { index: false, follow: false }, icons: { icon: '/brand-icon' } }
 
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   const brand = await getBrand()

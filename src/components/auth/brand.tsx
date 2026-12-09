@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react'
 
-export type ClientBrand = { name: string; tagline: string; logoUrl: string | null }
+export type ClientBrand = { name: string; tagline: string; logoUrl: string | null; logoHeight?: number }
 
 const BrandContext = createContext<ClientBrand>({ name: '', tagline: '', logoUrl: null })
 

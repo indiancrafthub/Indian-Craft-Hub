@@ -15,6 +15,7 @@ export const SeoSuggestions: CollectionConfig = {
   slug: 'seo-suggestions',
   labels: { singular: 'SEO suggestion', plural: 'SEO suggestions' },
   admin: {
+    group: 'SEO',
     useAsTitle: 'post',
     defaultColumns: ['post', 'status', 'suggestedBy', 'createdAt'],
     description: 'Proposed SEO changes. Editors approve to apply them to the post.',

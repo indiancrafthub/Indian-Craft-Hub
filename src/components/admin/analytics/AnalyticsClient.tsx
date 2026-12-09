@@ -6,6 +6,7 @@ import type { EventSpec } from '@/analytics/events'
 import { buildUtm, UTM_PRESETS } from '@/analytics/transform'
 
 import { AiAssist } from '../ai/AiAssist'
+import { HowToGet } from '../HowToGet'
 import { analyticsPost } from './api'
 import { PerformancePanel } from './PerformancePanel'
 
@@ -146,21 +147,25 @@ function Connections({ flash }: { flash: Props['flash'] }) {
               <th style={th}>Tag detected on the live site</th>
               <th style={th}>Report access verified</th>
               <th style={th}>Last test</th>
+              <th style={th}>Where to get it</th>
             </tr>
           </thead>
           <tbody>
             {[
-              ['GA4', s.settings.ga4.measurementId ? `${s.settings.ga4.measurementId} · ${s.settings.ga4.mode}` : null, s.settings.ga4.status, test?.result?.ga4],
-              ['Tag Manager', s.settings.gtm.containerId, s.settings.gtm.status, test?.result?.gtm],
-              ['Meta Pixel', s.settings.meta.pixelId ? `${s.settings.meta.pixelId} · ${s.settings.meta.mode}` : null, s.settings.meta.status, test?.result?.meta],
-              ['Search Console', c?.gscSite ?? null, {}, test?.result?.searchConsole],
-            ].map(([name, id, st, t]: any) => (
+              ['GA4', s.settings.ga4.measurementId ? `${s.settings.ga4.measurementId} · ${s.settings.ga4.mode}` : null, s.settings.ga4.status, test?.result?.ga4, 'ga4Measurement'],
+              ['Tag Manager', s.settings.gtm.containerId, s.settings.gtm.status, test?.result?.gtm, 'gtm'],
+              ['Meta Pixel', s.settings.meta.pixelId ? `${s.settings.meta.pixelId} · ${s.settings.meta.mode}` : null, s.settings.meta.status, test?.result?.meta, 'metaPixel'],
+              ['Search Console', c?.gscSite ?? null, {}, test?.result?.searchConsole, 'searchConsole'],
+            ].map(([name, id, st, t, help]: any) => (
               <tr key={name}>
                 <td style={td}>{name}</td>
                 <td style={td}>{id ?? '—'}</td>
                 <td style={td}>{t?.tag ?? (st?.tagDetectedAt ? `yes, ${when(st.tagDetectedAt)}` : 'not confirmed')}</td>
                 <td style={td}>{t?.report ?? (st?.reportAccessAt ? `yes, ${when(st.reportAccessAt)}` : 'not confirmed')}</td>
                 <td style={td}>{when(test?.testedAt ?? st?.lastTestAt)}</td>
+                <td style={td}>
+                  <HowToGet topic={help} compact />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -257,7 +262,12 @@ function Connections({ flash }: { flash: Props['flash'] }) {
         ) : (
           <>
             <p style={{ margin: '4px 0' }}>Not connected. Reports stay empty until a Google account with access to Search Console and GA4 is connected. Nothing is shown in the meantime.</p>
-            {!s.oauthConfigured ? <p style={muted}>The server has no Google OAuth client yet (GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET). See the owner guide.</p> : null}
+            {!s.oauthConfigured ? (
+              <>
+                <p style={muted}>The server has no Google OAuth client yet (GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET).</p>
+                <HowToGet topic="googleOAuth" open />
+              </>
+            ) : null}
             {s.canManage && s.oauthConfigured ? (
               <a className="btn btn--style-primary btn--size-small" style={{ margin: '8px 0 0' }} href="/analytics-api/oauth-start">
                 Connect Google (read-only)
@@ -266,6 +276,7 @@ function Connections({ flash }: { flash: Props['flash'] }) {
           </>
         )}
         <p style={muted}>Field speed data (CrUX) and PageSpeed tests use a server-side API key: {s.apiKeyConfigured ? 'configured' : 'not configured (GOOGLE_API_KEY)'}.</p>
+        {!s.apiKeyConfigured ? <HowToGet topic="googleApiKey" /> : null}
       </div>
     </div>
   )
@@ -758,7 +769,7 @@ export function AnalyticsClient({ initialTab, flash, origin, targets, events }: 
     history.replaceState(null, '', u)
   }
   return (
-    <div>
+    <div className="ich-ui">
       <div role="tablist" aria-label="Analytics sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         {TABS.map(([k, l]) => (
           <Btn key={k} role="tab" aria-selected={tab === k} primary={tab === k} onClick={() => go(k)}>

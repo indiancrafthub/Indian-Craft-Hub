@@ -81,6 +81,8 @@ export const AnalyticsSettings: GlobalConfig = {
       type: 'group',
       fields: [
         modeField('mode', 'GA4 tag'),
+        { name: 'ga4Help', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'ga4Measurement' } } } } },
+        { name: 'ga4PropertyHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'ga4Property' } } } } },
         { name: 'measurementId', label: 'Measurement ID (G-…)', type: 'text', validate: (v: unknown) => validateId('ga4', v), admin: { description: 'Admin → Data streams → Web → Measurement ID. Used by the tag.' } },
         { name: 'propertyId', label: 'Property ID (numbers)', type: 'text', validate: (v: unknown) => validateId('ga4Property', v), admin: { description: 'Admin → Property details. Used only for reports (Data API), never on the page.' } },
         status('status', 'GA4 status'),
@@ -91,6 +93,7 @@ export const AnalyticsSettings: GlobalConfig = {
       label: 'Google Tag Manager',
       type: 'group',
       fields: [
+        { name: 'gtmHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'gtm' } } } } },
         { name: 'containerId', label: 'Container ID (GTM-…)', type: 'text', validate: (v: unknown) => validateId('gtm', v), admin: { description: 'Loaded only after the visitor consents. Use the custom event “page_view” as the GA4 trigger and switch off GTM’s History Change trigger to avoid double page views.' } },
         status('status', 'GTM status'),
       ],
@@ -99,13 +102,14 @@ export const AnalyticsSettings: GlobalConfig = {
       name: 'meta',
       label: 'Meta Pixel',
       type: 'group',
-      fields: [modeField('mode', 'Meta Pixel'), { name: 'pixelId', label: 'Pixel ID', type: 'text', validate: (v: unknown) => validateId('metaPixel', v) }, status('status', 'Pixel status')],
+      fields: [modeField('mode', 'Meta Pixel'), { name: 'metaHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'metaPixel' } } } } }, { name: 'pixelId', label: 'Pixel ID', type: 'text', validate: (v: unknown) => validateId('metaPixel', v) }, status('status', 'Pixel status')],
     },
     {
       type: 'collapsible',
       label: 'Search engine verification',
       fields: [
         { name: 'searchConsoleHelp', type: 'ui', admin: { components: { Field: '/components/admin/analytics/VerificationHelp#VerificationHelp' } } },
+        { name: 'bingHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'bing' } } } } },
         { name: 'bingVerification', label: 'Bing Webmaster verification (msvalidate.01, optional)', type: 'text', validate: (v: unknown) => validateId('bingVerification', v) },
       ],
     },

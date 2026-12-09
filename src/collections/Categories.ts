@@ -6,6 +6,7 @@ import { slugField } from '../fields/slug'
 export const Categories: CollectionConfig = {
   slug: 'categories',
   admin: {
+    group: 'Content',
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug'],
   },

@@ -33,7 +33,8 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
-    meta: { titleSuffix: ' | Admin' },
+    // Tab icon from Site Settings (site icon, else logo, else a monogram): see app/brand-icon.
+    meta: { titleSuffix: ' | Admin', icons: [{ rel: 'icon', url: '/brand-icon' }] },
     components: {
       // Sign-out goes through /auth/logout, which revokes the server-side session.
       logout: { Button: '/components/admin/LogoutButton#LogoutButton' },

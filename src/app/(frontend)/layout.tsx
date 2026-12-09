@@ -52,7 +52,14 @@ export default async function FrontendLayout({ children }: { children: React.Rea
             <Link href="/" className="flex items-center gap-3 font-serif text-2xl font-semibold text-orange-900">
               {brand.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={brand.logoUrl} alt={brand.name ? '' : 'Home'} width={brand.logoWidth ?? undefined} height={brand.logoHeight ?? undefined} className="h-10 w-auto max-w-[160px] object-contain" />
+                <img
+                  src={brand.logoUrl}
+                  alt={brand.name ? '' : 'Home'}
+                  width={brand.logoWidth ?? undefined}
+                  height={brand.logoHeight ?? undefined}
+                  style={{ '--logo-h': `${brand.logoSize.website}px` } as React.CSSProperties}
+                  className="h-[min(var(--logo-h),44px)] w-auto max-w-[min(60vw,calc(var(--logo-h)*5))] object-contain sm:h-(--logo-h)"
+                />
               ) : null}
               {brand.name}
             </Link>

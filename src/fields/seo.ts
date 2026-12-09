@@ -73,6 +73,7 @@ export function seoGroup(opts: { writers: FieldAccess; extraFields?: Field[]; le
       { name: 'twitterImageAlt', label: 'Twitter/X image ALT', type: 'text', maxLength: 200, access: w },
       { name: 'breadcrumbTitle', label: 'Breadcrumb title', type: 'text', maxLength: 60, access: w },
       // Indexing (Owner, Admin, Editor). SEO Helpers send proposals instead.
+      { name: 'canonicalHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'canonical' } } } } },
       { name: 'canonicalUrl', label: 'Canonical URL', type: 'text', access: p, validate: urlOrPath },
       {
         name: 'robotsIndex',

@@ -17,6 +17,7 @@ import * as migration_20261209_133833_perf_settings from './20261209_133833_perf
 import * as migration_20261209_140000_analytics from './20261209_140000_analytics';
 import * as migration_20261209_140048_ai_settings from './20261209_140048_ai_settings';
 import * as migration_20261209_150000_perf_runs from './20261209_150000_perf_runs';
+import * as migration_20261209_170000_logo_sizes from './20261209_170000_logo_sizes';
 import * as migration_20261209_160000_ai from './20261209_160000_ai';
 
 export const migrations = [
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261209_160000_ai.up,
     down: migration_20261209_160000_ai.down,
-    name: '20261209_160000_ai',
+    name: '20261209_160000_ai'
   },
+  {
+    up: migration_20261209_170000_logo_sizes.up,
+    down: migration_20261209_170000_logo_sizes.down,
+    name: '20261209_170000_logo_sizes',
+  }
 ];

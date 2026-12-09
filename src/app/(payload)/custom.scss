@@ -810,3 +810,240 @@ input[type='radio'] {
   outline: 2px solid var(--brand-500, #ea580c);
   outline-offset: -2px;
 }
+
+/* ------------------------------------------------------------------ menu icons
+ * Payload's own menu links and group headings get Lucide icons from nav-icons.scss (generated,
+ * drawn as masks in the text colour). Custom groups render the same icons as components.
+ */
+.nav__link {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.nav__link[id^='nav-']::before,
+.nav-group__label::before {
+  /* content is set only where nav-icons.scss defines an icon, so entries without one get no box. */
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  opacity: 0.75;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+.nav-group__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-group__label::before {
+  width: 14px;
+  height: 14px;
+}
+/* Payload renders the current page's link as a <div> with an indicator: highlight it like the others. */
+.nav__link:has(.nav__link-indicator) {
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 12%, transparent);
+  color: var(--brand-700, #c2410c);
+  font-weight: 600;
+}
+html[data-theme='dark'] .nav__link.active,
+html[data-theme='dark'] .nav__link[aria-current='page'],
+html[data-theme='dark'] .nav__link:has(.nav__link-indicator) {
+  color: var(--brand-300, #fdba74);
+}
+
+/* ------------------------------------------------------------------ select menus (react-select)
+ * Options get a brand tint instead of the default grey, and the chosen option is marked clearly.
+ */
+.rs__menu {
+  border: 1px solid var(--theme-elevation-150) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--ich-shadow-lg) !important;
+  background: var(--theme-elevation-0) !important;
+  overflow: hidden;
+}
+.rs__menu-list {
+  padding: 6px !important;
+}
+.rs__option {
+  border-radius: 8px;
+  padding: 8px 10px !important;
+  color: var(--theme-text) !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+.rs__option + .rs__option {
+  margin-top: 2px;
+}
+.rs__option--is-focused {
+  outline: none;
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 10%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--brand-500, #ea580c);
+}
+.rs__option--is-selected {
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 16%, transparent) !important;
+  color: var(--brand-700, #c2410c) !important;
+  font-weight: 600;
+}
+html[data-theme='dark'] .rs__option--is-selected {
+  color: var(--brand-300, #fdba74) !important;
+}
+.rs__menu-notice {
+  color: var(--theme-elevation-500) !important;
+  padding: 10px !important;
+}
+
+/* ------------------------------------------------------------------ native selects and inputs
+ * Custom admin screens (analytics, speed tests, users, submissions) use native controls; give them
+ * the same look as Payload's fields. Where the browser supports it, the open list is styled too.
+ */
+.template-default select:not([multiple]),
+.template-minimal select:not([multiple]) {
+  appearance: none;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 7px 36px 7px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background-color: var(--theme-input-bg, var(--theme-elevation-0));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ich-ease),
+    box-shadow 0.25s var(--ich-ease);
+}
+.template-default select:hover {
+  border-color: var(--theme-elevation-300);
+}
+.template-default select:focus-visible {
+  outline: none;
+  border-color: var(--brand-500, #ea580c);
+  box-shadow: var(--ich-ring);
+}
+.template-default select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.template-default select option {
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+}
+@supports (appearance: base-select) {
+  .template-default select:not([multiple]),
+  .template-default select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  .template-default select::picker-icon {
+    display: none;
+  }
+  .template-default select::picker(select) {
+    margin-top: 4px;
+    padding: 6px;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 12px;
+    background: var(--theme-elevation-0);
+    box-shadow: var(--ich-shadow-lg);
+  }
+  .template-default select option {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: transparent;
+  }
+  .template-default select option:hover,
+  .template-default select option:focus-visible {
+    outline: none;
+    background: color-mix(in oklab, var(--brand-500, #ea580c) 10%, transparent);
+  }
+  .template-default select option:checked {
+    background: color-mix(in oklab, var(--brand-500, #ea580c) 16%, transparent);
+    color: var(--brand-700, #c2410c);
+    font-weight: 600;
+  }
+  .template-default select option::checkmark {
+    color: var(--brand-600, #ea580c);
+  }
+}
+.ich-ui input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+.ich-ui textarea {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background: var(--theme-input-bg, var(--theme-elevation-0));
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color 0.2s var(--ich-ease),
+    box-shadow 0.25s var(--ich-ease);
+}
+.ich-ui input:focus-visible,
+.ich-ui textarea:focus-visible {
+  outline: none;
+  border-color: var(--brand-500, #ea580c);
+  box-shadow: var(--ich-ring);
+}
+.ich-ui label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ "How to get this" help boxes */
+.ich-howto {
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--brand-500, #ea580c) 4%, var(--theme-elevation-0));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ich-howto > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--brand-700, #c2410c);
+  list-style: none;
+}
+.ich-howto > summary::-webkit-details-marker {
+  display: none;
+}
+html[data-theme='dark'] .ich-howto > summary {
+  color: var(--brand-300, #fdba74);
+}
+.ich-howto > ol {
+  margin: 0;
+  padding: 0 14px 6px 32px;
+}
+.ich-howto__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 4px 12px 10px;
+}
+.ich-howto__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--brand-600, #ea580c);
+}
+
+/* The sticky save bar stays above fields lifted for an open select (z-index 30) and is opaque
+   enough that field labels never show through it while scrolling. */
+.doc-controls {
+  z-index: 35 !important;
+  background: color-mix(in oklab, var(--theme-bg) 94%, transparent);
+}
+
+.ich-ui textarea {
+  width: 100%;
+}

@@ -137,12 +137,13 @@ function General() {
         {pageId ? (
           <AiAssist
             feature="seo_meta"
-            label="SEO title & description"
+            label="SEO title, description & slug"
             input={{ collection: 'pages', id: pageId }}
             disabledReason={ro ? 'Your role cannot edit SEO for this page.' : null}
             hint="Uses the last saved draft of the page. Applied text goes into the fields below; save to keep it."
-            getValue={(p) => (p === 'seo.metaTitle' ? doc.seo.metaTitle : p === 'seo.metaDescription' ? doc.seo.metaDescription : undefined)}
+            getValue={(p) => (p === 'seo.metaTitle' ? doc.seo.metaTitle : p === 'seo.metaDescription' ? doc.seo.metaDescription : p === 'slug' ? doc.slug : undefined)}
             setValue={(p, v) => {
+              if (p === 'slug') return setDoc({ slug: String(v ?? '') })
               setSnippetOpen(true)
               setSeo(p === 'seo.metaTitle' ? { metaTitle: String(v ?? '') } : { metaDescription: String(v ?? '') })
             }}

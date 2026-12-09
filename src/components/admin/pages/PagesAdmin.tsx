@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
+import { NavSection } from '../NavClient'
 import { pagesPost } from './api'
 
 const useRole = () => (useAuth().user as { role?: string } | null)?.role ?? ''
@@ -15,7 +16,6 @@ const PUBLISHERS = ['owner', 'admin', 'editor']
 export function PagesNav() {
   const role = useRole()
   const pathname = usePathname()
-  const [open, setOpen] = useState(true)
   if (!PUBLISHERS.includes(role) && role !== 'seo_helper') return null
   const links = [
     { href: '/admin/collections/pages', label: 'All Pages', Icon: FileText, exact: true },
@@ -24,29 +24,7 @@ export function PagesNav() {
     { href: '/admin/collections/pages/trash', label: 'Trash', Icon: Trash2, exact: false },
     ...(role === 'owner' || role === 'admin' ? [{ href: '/admin/globals/seo-settings', label: 'SEO & indexing', Icon: Search, exact: false }] : []),
   ]
-  return (
-    <div className="nav-group" style={{ marginTop: 8 }}>
-      <button type="button" className="nav-group__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="nav-group__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <FileText size={14} /> Pages
-        </span>
-        <span style={{ fontSize: 10, opacity: 0.6, transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .2s' }}>▼</span>
-      </button>
-      {open ? (
-        <div className="nav-group__content">
-          {links.map(({ href, label, Icon, exact }) => {
-            const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
-            return (
-              <Link key={href} href={href} prefetch={false} className={`nav__link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Icon size={16} style={{ opacity: 0.75, flexShrink: 0 }} />
-                <span className="nav__link-label">{label}</span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </div>
-  )
+  return <NavSection label="Pages" items={links.map(({ href, label, Icon, exact }) => ({ href, label, Icon, active: exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`) }))} />
 }
 
 const chip = (active: boolean): React.CSSProperties => ({

@@ -3,6 +3,7 @@
 import { createUsePuck } from '@puckeditor/core'
 import { useCallback, useEffect, useState } from 'react'
 
+import { HowToGet } from '@/components/admin/HowToGet'
 import { pagesPost } from '@/components/admin/pages/api'
 import { PAGE_ROLES } from '@/site-pages/paths'
 
@@ -179,6 +180,11 @@ export function PagePanel() {
           Permalink
           <input style={S.input} value={doc.slug} readOnly={ro} onChange={(e) => setDoc({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+/, '') })} />
         </label>
+      ) : null}
+      {!['home', 'blog', 'contact'].includes(doc.role) ? (
+        <div style={{ marginTop: -4 }}>
+          <HowToGet topic="slug" compact />
+        </div>
       ) : null}
 
       <label style={S.label}>

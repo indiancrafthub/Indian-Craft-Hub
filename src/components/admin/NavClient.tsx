@@ -1,10 +1,10 @@
 'use client'
 
-import { useNav } from '@payloadcms/ui'
-import { Settings2, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react'
+import { NavGroup, useNav } from '@payloadcms/ui'
+import { type LucideIcon, ShieldCheck, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 /** Desktop and laptop screens: the admin menu always stays open (Payload closes it below 1440px). */
 export function NavKeepOpen() {
@@ -20,42 +20,36 @@ export function NavKeepOpen() {
   return null
 }
 
-const ICONS = { general: SlidersHorizontal, security: ShieldCheck, team: Users } as const
+export type NavItem = { href: string; label: string; Icon: LucideIcon; active: boolean }
+
+/**
+ * A menu group built on Payload's own NavGroup: the same heading, chevron, animation and
+ * remembered open/closed state as the built-in groups. The heading icon comes from nav-icons.scss.
+ */
+export function NavSection({ label, items }: { label: string; items: NavItem[] }) {
+  if (items.length === 0) return null
+  return (
+    <NavGroup label={label} isOpen>
+      {items.map(({ href, label: text, Icon, active }) => (
+        <Link key={href} href={href} prefetch={false} className={`nav__link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+          <Icon size={16} aria-hidden style={{ opacity: 0.75, flexShrink: 0 }} />
+          <span className="nav__link-label">{text}</span>
+        </Link>
+      ))}
+    </NavGroup>
+  )
+}
+
+const ICONS = { general: SlidersHorizontal, ai: Sparkles, security: ShieldCheck, team: Users } as const
 export type SettingsLink = { key: keyof typeof ICONS; label: string; href: string }
 
-/** "Settings" group in the admin menu, styled like Payload's own nav groups. */
+/** "Settings" group in the admin menu. */
 export function SettingsNavLinks({ links }: { links: SettingsLink[] }) {
   const pathname = usePathname()
-  const [open, setOpen] = useState(true)
   return (
-    <div className="nav-group" style={{ marginTop: 8 }}>
-      <button type="button" className="nav-group__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="nav-group__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Settings2 size={14} /> Settings
-        </span>
-        <span style={{ fontSize: 10, opacity: 0.6, transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .2s' }}>▼</span>
-      </button>
-      {open ? (
-        <div className="nav-group__content">
-          {links.map((l) => {
-            const Icon = ICONS[l.key]
-            const active = pathname === l.href || pathname.startsWith(`${l.href}/`)
-            return (
-              <Link
-                key={l.key}
-                href={l.href}
-                prefetch={false}
-                className={`nav__link${active ? ' active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-              >
-                                <Icon size={16} style={{ opacity: 0.75, flexShrink: 0 }} />
-                <span className="nav__link-label">{l.label}</span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </div>
+    <NavSection
+      label="Settings"
+      items={links.map((l) => ({ href: l.href, label: l.label, Icon: ICONS[l.key], active: pathname === l.href || pathname.startsWith(`${l.href}/`) }))}
+    />
   )
 }

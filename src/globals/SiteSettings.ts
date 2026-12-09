@@ -107,6 +107,38 @@ export const SiteSettings: GlobalConfig = {
               admin: { description: 'Browser-tab icon. Square, at least 512 × 512 px. If empty, the logo is used.' },
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'logoHeightWebsite',
+                  label: 'Logo height: website header (px)',
+                  type: 'number',
+                  defaultValue: 40,
+                  min: 24,
+                  max: 96,
+                  admin: { width: '33%', step: 2, description: '24–96. On phones the logo is never taller than 44 px.' },
+                },
+                {
+                  name: 'logoHeightAdmin',
+                  label: 'Logo height: admin menu (px)',
+                  type: 'number',
+                  defaultValue: 48,
+                  min: 24,
+                  max: 96,
+                  admin: { width: '33%', step: 2, description: '24–96. The width follows the logo’s shape.' },
+                },
+                {
+                  name: 'logoHeightSignIn',
+                  label: 'Logo height: sign-in screens (px)',
+                  type: 'number',
+                  defaultValue: 44,
+                  min: 24,
+                  max: 120,
+                  admin: { width: '33%', step: 2, description: '24–120. Sign-in, register and password screens.' },
+                },
+              ],
+            },
+            {
               name: 'colorMode',
               label: 'Colour set',
               type: 'radio',

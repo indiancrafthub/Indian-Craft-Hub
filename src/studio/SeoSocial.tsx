@@ -5,6 +5,7 @@
  * "Reset group" clears a group back to inherited defaults with a preview and one-click undo.
  * The rendered-metadata preview is produced by the same server resolver that renders <head>.
  */
+import { HowToGet } from '@/components/admin/HowToGet'
 import { createUsePuck } from '@puckeditor/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -434,6 +435,7 @@ export function IndexingTab() {
       </Field>
       <Field label="Canonical URL" hint="Leave empty to point at this page (recommended). Another URL also removes this page from the sitemap.">
         <input style={S.input} readOnly={ro} value={doc.seo.canonicalUrl ?? ''} placeholder={`${site.origin}${path}`} onChange={(e) => setSeo({ canonicalUrl: e.target.value })} />
+        <HowToGet topic="canonical" compact />
       </Field>
       <label style={{ ...S.label, display: 'flex', gap: 6, alignItems: 'center' }}>
         <input type="checkbox" disabled={ro} checked={doc.seo.inSitemap !== false} onChange={(e) => setSeo({ inSitemap: e.target.checked })} /> Include in the XML sitemap when indexable

@@ -10,7 +10,10 @@ import { type SettingsLink, SettingsNavLinks } from './NavClient'
 export function SecurityNav({ user }: ServerProps) {
   const role = (user as { role?: string } | undefined)?.role
   const links: SettingsLink[] = []
-  if (role === 'owner' || role === 'admin') links.push({ key: 'general', label: 'General', href: '/admin/globals/site-settings' })
+  if (role === 'owner' || role === 'admin') {
+    links.push({ key: 'general', label: 'General', href: '/admin/globals/site-settings' })
+    links.push({ key: 'ai', label: 'AI assistant', href: '/admin/globals/ai-settings' })
+  }
   links.push({ key: 'security', label: 'Security & MFA', href: '/auth/account' })
   return <SettingsNavLinks links={links} />
 }
@@ -34,7 +37,7 @@ export async function NavBrand() {
     return (
       <Link href="/admin" style={linkStyle} aria-label={brand.name || 'Dashboard'}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={brand.logoUrl} alt={brand.name} style={{ display: 'block', maxWidth: '100%', maxHeight: 48, width: 'auto', objectFit: 'contain' }} />
+        <img src={brand.logoUrl} alt={brand.name} style={{ display: 'block', maxWidth: '100%', height: brand.logoSize.admin, width: 'auto', objectFit: 'contain' }} />
       </Link>
     )
   }

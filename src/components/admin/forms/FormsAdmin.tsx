@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react'
 
 import { FIELD_TYPES, MERGE_SYSTEM_TAGS, tagsIn, toKey } from '@/forms/types'
 
+import { NavSection } from '../NavClient'
 import { formsAdmin } from './api'
 
 const useRole = () => (useAuth().user as { role?: string } | null)?.role ?? ''
@@ -49,43 +50,13 @@ const chip = {
 export function FormsNav() {
   const role = useRole()
   const pathname = usePathname()
-  const [open, setOpen] = useState(true)
   if (!isManager(role)) return null
   const links = [
     { href: '/admin/collections/forms', label: 'All forms', Icon: ClipboardList },
     { href: '/admin/forms/submissions', label: 'Submissions', Icon: Inbox },
     ...(role === 'owner' ? [{ href: '/admin/globals/form-email-settings', label: 'Email settings', Icon: Mail }] : []),
   ]
-  return (
-    <div className="nav-group" style={{ marginTop: 8 }}>
-      <button type="button" className="nav-group__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="nav-group__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ClipboardList size={14} /> Forms
-        </span>
-        <span style={{ fontSize: 10, opacity: 0.6, transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .2s' }}>▼</span>
-      </button>
-      {open ? (
-        <div className="nav-group__content">
-          {links.map(({ href, label, Icon }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`)
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={false}
-                className={`nav__link${active ? ' active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-              >
-                <Icon size={16} style={{ opacity: 0.75, flexShrink: 0 }} />
-                <span className="nav__link-label">{label}</span>
-              </Link>
-            )
-          })}
-        </div>
-      ) : null}
-    </div>
-  )
+  return <NavSection label="Forms" items={links.map(({ href, label, Icon }) => ({ href, label, Icon, active: pathname === href || pathname.startsWith(`${href}/`) }))} />
 }
 
 const TYPE_LABEL = Object.fromEntries(FIELD_TYPES.map((t) => [t.value, t.label]))

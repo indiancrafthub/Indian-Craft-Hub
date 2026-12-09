@@ -9,6 +9,7 @@ import { anyone, isPublisher } from '../access'
 export const Redirects: CollectionConfig = {
   slug: 'redirects',
   admin: {
+    group: 'SEO',
     useAsTitle: 'from',
     defaultColumns: ['from', 'to', 'type'],
     description: 'Created automatically when a published post slug changes. Paths start with "/".',

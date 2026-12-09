@@ -42,6 +42,7 @@ export const SeoSettings: GlobalConfig = {
       type: 'collapsible',
       label: 'Site verification',
       fields: [
+        { name: 'googleVerificationHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'googleVerification' } } } } },
         {
           name: 'googleVerification',
           label: 'Google Search Console verification token',

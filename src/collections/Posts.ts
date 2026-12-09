@@ -27,6 +27,7 @@ const contentWriters: FieldAccess = ({ req }) => hasRole(req, ...PUBLISHERS, 'au
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
+    group: 'Content',
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', '_status', 'reviewStatus', 'author', 'updatedAt'],
     description: 'Blog posts. Authors: save drafts and set "Submitted for review". Editors publish.',
@@ -98,6 +99,7 @@ export const Posts: CollectionConfig = {
     { name: 'content', type: 'richText', required: true },
     { name: 'coverImage', type: 'upload', relationTo: 'media' },
     slugField('title'),
+    { name: 'slugHelp', type: 'ui', admin: { position: 'sidebar', components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'slug' } } } } },
     {
       name: 'reviewStatus',
       type: 'select',

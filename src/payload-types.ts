@@ -1551,6 +1551,18 @@ export interface SiteSetting {
    * Browser-tab icon. Square, at least 512 × 512 px. If empty, the logo is used.
    */
   siteIcon?: (number | null) | Media;
+  /**
+   * 24–96. On phones the logo is never taller than 44 px.
+   */
+  logoHeightWebsite?: number | null;
+  /**
+   * 24–96. The width follows the logo’s shape.
+   */
+  logoHeightAdmin?: number | null;
+  /**
+   * 24–120. Sign-in, register and password screens.
+   */
+  logoHeightSignIn?: number | null;
   colorMode: 'logo' | 'default';
   /**
    * Language of the website (used by browsers, screen readers and search engines).
@@ -1789,6 +1801,9 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   defaultRole?: T;
   logo?: T;
   siteIcon?: T;
+  logoHeightWebsite?: T;
+  logoHeightAdmin?: T;
+  logoHeightSignIn?: T;
   colorMode?: T;
   language?: T;
   timezone?: T;

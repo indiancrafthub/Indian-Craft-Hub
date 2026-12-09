@@ -30,9 +30,10 @@ export const AI_MODELS = [
 export const AiSettings: GlobalConfig = {
   slug: 'ai-settings',
   label: 'AI assistant',
-  admin: { group: 'Settings', description: 'Claude suggestions for pages, posts, forms, SEO, media and analytics. Suggestions are never applied without a preview, and can be undone.' },
+  admin: { group: false, description: 'Claude suggestions for pages, posts, forms, SEO, media and analytics. Suggestions are never applied without a preview, and can be undone.' },
   access: { read: managers, update: ownerOnly },
   fields: [
+    { name: 'keyHelp', type: 'ui', admin: { components: { Field: { path: '/components/admin/HowToGet#HowToGetField', clientProps: { topic: 'anthropic' } } } } },
     { name: 'enabled', label: 'Enable the AI assistant', type: 'checkbox', defaultValue: false, admin: { description: 'Requires ANTHROPIC_API_KEY in the server environment. Nothing is sent to Anthropic while this is off.' } },
     { name: 'model', type: 'select', defaultValue: 'claude-opus-5-5', options: AI_MODELS.map((m) => ({ ...m })) },
     {

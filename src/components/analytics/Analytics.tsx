@@ -1,3 +1,4 @@
+import { jsonLdString } from '@/site-pages/schema'
 /** Server wrapper: passes only public IDs/modes to the client tracker. Renders nothing when tracking is off. */
 import { Suspense } from 'react'
 
@@ -12,7 +13,7 @@ export async function Analytics() {
     <Suspense fallback={null}>
       <Tracker config={config} />
       {/* Machine-readable marker used by “Test connection” to confirm the live page is configured. */}
-      <script type="application/json" id="ich-analytics" dangerouslySetInnerHTML={{ __html: JSON.stringify({ ga4: config.ga4, gtm: config.gtm, meta: config.metaPixel, ga4ViaGtm: config.ga4ViaGtm, metaViaGtm: config.metaViaGtm }) }} />
+      <script type="application/json" id="ich-analytics" dangerouslySetInnerHTML={{ __html: jsonLdString({ ga4: config.ga4, gtm: config.gtm, meta: config.metaPixel, ga4ViaGtm: config.ga4ViaGtm, metaViaGtm: config.metaViaGtm }) }} />
     </Suspense>
   )
 }

@@ -12,6 +12,8 @@ export type Brand = {
   /** Intrinsic logo size, so the header reserves its space before the image loads (no layout shift). */
   logoWidth: number | null
   logoHeight: number | null
+  /** Display heights in px chosen in Site Settings → Logo & colours. */
+  logoSize: { website: number; admin: number; signIn: number }
   /** Browser-tab icon: the site icon, else the logo. */
   iconUrl: string | null
   language: string
@@ -25,7 +27,13 @@ export type Brand = {
   css: string
 }
 
-const EMPTY: Brand = { name: '', tagline: '', logoUrl: null, logoWidth: null, logoHeight: null, iconUrl: null, language: 'en-IN', timezone: 'Asia/Kolkata', dateFormat: 'long-in', adminEmail: '', defaultRole: 'author', palette: null, css: '' }
+const EMPTY: Brand = { name: '', tagline: '', logoUrl: null, logoWidth: null, logoHeight: null, logoSize: { website: 40, admin: 48, signIn: 44 }, iconUrl: null, language: 'en-IN', timezone: 'Asia/Kolkata', dateFormat: 'long-in', adminEmail: '', defaultRole: 'author', palette: null, css: '' }
+
+/** A whole number of pixels between 24 and max (the stored value is validated too; this guards old rows). */
+const px = (v: unknown, fallback: number, max: number) => {
+  const n = Math.round(Number(v))
+  return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(24, n)) : fallback
+}
 
 async function load(): Promise<Brand> {
   try {
@@ -43,6 +51,11 @@ async function load(): Promise<Brand> {
       logoUrl,
       logoWidth: logo ? ((logo.sizes?.logo?.url ? logo.sizes.logo.width : logo.width) ?? null) : null,
       logoHeight: logo ? ((logo.sizes?.logo?.url ? logo.sizes.logo.height : logo.height) ?? null) : null,
+      logoSize: {
+        website: px(s.logoHeightWebsite, 40, 96),
+        admin: px(s.logoHeightAdmin, 48, 96),
+        signIn: px(s.logoHeightSignIn, 44, 120),
+      },
       iconUrl,
       language: s.language || 'en-IN',
       timezone: s.timezone || 'Asia/Kolkata',

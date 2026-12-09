@@ -25,7 +25,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     <html lang={brand.language}>
       <head>{brand.css ? <style id="brand-theme" dangerouslySetInnerHTML={{ __html: brand.css }} /> : null}</head>
       <body className="auth-root min-h-screen bg-stone-50 font-display text-stone-800 antialiased">
-        <BrandProvider value={{ name: brand.name, tagline: brand.tagline, logoUrl: brand.logoUrl }}>{children}</BrandProvider>
+        <BrandProvider value={{ name: brand.name, tagline: brand.tagline, logoUrl: brand.logoUrl, logoHeight: brand.logoSize.signIn }}>{children}</BrandProvider>
         <Toaster
           position="top-right"
           richColors

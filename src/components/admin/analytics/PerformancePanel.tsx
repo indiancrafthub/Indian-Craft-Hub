@@ -86,7 +86,7 @@ export function PerformancePanel({ targets, fixedPath, blockHref, compact }: Pro
   const sel = runs.find((r) => r.id === selected) ?? null
   const base = runs.find((r) => r.id === baseline) ?? null
   return (
-    <div style={card} aria-label="Performance tests">
+    <div className="ich-ui" style={card} aria-label="Performance tests">
       <strong style={{ fontSize: 14 }}>Speed &amp; accessibility (lab tests)</strong>
       <p style={muted}>Lab tests load the page in a controlled, throttled browser. They are not field data from real visitors (see Core Web Vitals field data).</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'end', marginTop: 8 }}>

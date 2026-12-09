@@ -38,12 +38,14 @@ export const cx = (...c: Array<string | false | null | undefined>) => c.filter(B
 
 /** The uploaded logo at its own shape (wide logos stay wide), shown as-is: no card, shadow or padding. */
 function BrandLogo({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
-  const { name, logoUrl } = useBrand()
+  const { name, logoUrl, logoHeight } = useBrand()
   if (!logoUrl) return null
-  const h = size === 'lg' ? 'h-14' : size === 'sm' ? 'h-8' : 'h-11'
+  // The main sign-in logo uses the height chosen in Site Settings; small header logos stay compact.
+  const custom = size === 'md' && logoHeight ? logoHeight : null
+  const h = custom ? '' : size === 'lg' ? 'h-14' : size === 'sm' ? 'h-8' : 'h-11'
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={logoUrl} alt={name || 'Logo'} className={cx(h, 'block w-auto max-w-[240px] object-contain', className)} />
+    <img src={logoUrl} alt={name || 'Logo'} style={custom ? { height: custom } : undefined} className={cx(h, 'block w-auto max-w-[min(100%,320px)] object-contain', className)} />
   )
 }
 
