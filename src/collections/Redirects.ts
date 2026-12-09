@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, isPublisher } from '../access'
 
 /**
  * Old URL → new URL. Rows are created automatically when a published post's slug changes
@@ -15,9 +15,9 @@ export const Redirects: CollectionConfig = {
   },
   access: {
     read: anyone,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: isPublisher,
+    update: isPublisher,
+    delete: isPublisher,
   },
   fields: [
     { name: 'from', type: 'text', required: true, unique: true, index: true },

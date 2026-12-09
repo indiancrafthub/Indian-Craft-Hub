@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, categories] = await Promise.all([
     payload.find({
       collection: 'posts',
-      where: { _status: { equals: 'published' } },
+      where: { and: [{ _status: { equals: 'published' } }, { 'seo.noindex': { not_equals: true } }] },
       draft: false,
       overrideAccess: false,
       pagination: false,

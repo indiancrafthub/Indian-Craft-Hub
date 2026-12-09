@@ -70,8 +70,10 @@ export interface Config {
     posts: Post;
     categories: Category;
     media: Media;
+    'seo-suggestions': SeoSuggestion;
     redirects: Redirect;
     users: User;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,8 +84,10 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'seo-suggestions': SeoSuggestionsSelect<false> | SeoSuggestionsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -128,7 +132,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Blog posts. Use "Save draft" to keep a post private; "Publish" makes it public.
+ * Blog posts. Authors: save drafts and set "Submitted for review". Editors publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
@@ -160,6 +164,7 @@ export interface Post {
    * Leave empty to generate from the title. Changing it on a published post creates a redirect from the old URL automatically.
    */
   slug: string;
+  reviewStatus?: ('draft' | 'in_review' | 'changes_requested' | 'approved') | null;
   /**
    * Set automatically on first publish.
    */
@@ -180,6 +185,14 @@ export interface Post {
      * Social sharing image. Defaults to the cover image.
      */
     ogImage?: (number | null) | Media;
+    /**
+     * Hide this post from search engines (also removes it from the sitemap). Editors only.
+     */
+    noindex?: boolean | null;
+    /**
+     * Optional canonical override: absolute URL or path starting with /. Editors only.
+     */
+    canonicalUrl?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -241,32 +254,56 @@ export interface Category {
   createdAt: string;
 }
 /**
+ * Staff accounts. Invite people and change roles at /auth/staff (owners and admins).
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
   name: string;
-  role: 'admin' | 'editor';
+  /**
+   * Change it from Account security (/auth/account): needs re-authentication and a code sent to the new address.
+   */
+  email: string;
+  /**
+   * E.164 format. Not verified.
+   */
+  mobile?: string | null;
+  mobileVerified?: boolean | null;
+  /**
+   * Changed by owners/admins at /auth/staff (re-authentication required).
+   */
+  role: 'owner' | 'admin' | 'editor' | 'author' | 'seo_helper';
+  status: 'pending_mfa' | 'active' | 'disabled';
+  emailVerifiedAt?: string | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
   collection: 'users';
+}
+/**
+ * Proposed SEO changes. Editors approve to apply them to the post.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-suggestions".
+ */
+export interface SeoSuggestion {
+  id: number;
+  post: number | Post;
+  proposedMetaTitle?: string | null;
+  proposedMetaDescription?: string | null;
+  proposedNoindex?: ('no_change' | 'index' | 'noindex') | null;
+  /**
+   * Absolute URL (https://…) or a path starting with /.
+   */
+  proposedCanonicalUrl?: string | null;
+  note?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  suggestedBy?: (number | null) | User;
+  reviewedBy?: (number | null) | User;
+  reviewedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Created automatically when a published post slug changes. Paths start with "/".
@@ -279,6 +316,31 @@ export interface Redirect {
   from: string;
   to: string;
   type: '308' | '301';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  event: string;
+  outcome: 'success' | 'failure' | 'info';
+  actor?: (number | null) | User;
+  subjectUser?: (number | null) | User;
+  email?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -319,12 +381,20 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'seo-suggestions';
+        value: number | SeoSuggestion;
+      } | null)
+    | ({
         relationTo: 'redirects';
         value: number | Redirect;
       } | null)
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -378,6 +448,7 @@ export interface PostsSelect<T extends boolean = true> {
   content?: T;
   coverImage?: T;
   slug?: T;
+  reviewStatus?: T;
   publishedAt?: T;
   category?: T;
   tags?: T;
@@ -388,6 +459,8 @@ export interface PostsSelect<T extends boolean = true> {
         metaTitle?: T;
         metaDescription?: T;
         ogImage?: T;
+        noindex?: T;
+        canonicalUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -448,6 +521,24 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-suggestions_select".
+ */
+export interface SeoSuggestionsSelect<T extends boolean = true> {
+  post?: T;
+  proposedMetaTitle?: T;
+  proposedMetaDescription?: T;
+  proposedNoindex?: T;
+  proposedCanonicalUrl?: T;
+  note?: T;
+  status?: T;
+  suggestedBy?: T;
+  reviewedBy?: T;
+  reviewedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
@@ -463,24 +554,30 @@ export interface RedirectsSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  email?: T;
+  mobile?: T;
+  mobileVerified?: T;
   role?: T;
+  status?: T;
+  emailVerifiedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  event?: T;
+  outcome?: T;
+  actor?: T;
+  subjectUser?: T;
   email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+  ip?: T;
+  userAgent?: T;
+  details?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

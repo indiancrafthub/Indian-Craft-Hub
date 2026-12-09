@@ -1,13 +1,13 @@
 import type { GlobalConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, isManager } from '../access'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Site Settings',
   access: {
     read: anyone,
-    update: authenticated,
+    update: isManager,
   },
   fields: [
     { name: 'siteName', type: 'text', required: true, defaultValue: 'Indian Craft Hub' },

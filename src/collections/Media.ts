@@ -1,14 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, isPublisher } from '../access'
+import { hasRole, PUBLISHERS } from '../auth/roles'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
     read: anyone,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: ({ req }) => hasRole(req, ...PUBLISHERS, 'author'),
+    update: isPublisher,
+    delete: isPublisher,
   },
   fields: [
     {

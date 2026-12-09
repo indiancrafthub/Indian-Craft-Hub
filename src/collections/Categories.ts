@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, isPublisher } from '../access'
 import { slugField } from '../fields/slug'
 
 export const Categories: CollectionConfig = {
@@ -11,9 +11,9 @@ export const Categories: CollectionConfig = {
   },
   access: {
     read: anyone,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: isPublisher,
+    update: isPublisher,
+    delete: isPublisher,
   },
   fields: [
     { name: 'name', type: 'text', required: true },

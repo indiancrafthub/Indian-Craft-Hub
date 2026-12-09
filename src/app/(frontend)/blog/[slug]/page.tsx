@@ -29,12 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const settings = await getSiteSettings()
   const image = asMedia(post.seo?.ogImage) ?? asMedia(post.coverImage)
   const description = post.seo?.metaDescription || post.excerpt || settings.defaultMetaDescription || undefined
-  const canonical = `/blog/${post.slug}`
+  // Editors may override the canonical URL or hide a post from search engines (SEO Helpers can only suggest).
+  const canonical = post.seo?.canonicalUrl || `/blog/${post.slug}`
 
   return {
     title: post.seo?.metaTitle || post.title,
     description,
     alternates: { canonical },
+    ...(post.seo?.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: 'article',
       url: canonical,
